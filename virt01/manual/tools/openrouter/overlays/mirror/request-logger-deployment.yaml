@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: request-logger
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: request-logger
+  template:
+    metadata:
+      labels:
+        app: request-logger
+    spec:
+      containers:
+        - name: request-logger
+          image: harbor.nf.lab/proxy.docker.io/python:3.13-alpine
+          imagePullPolicy: IfNotPresent
+          args:
+            - /server/server.py
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: logger-code
+              mountPath: /server
+              readOnly: true
+      volumes:
+        - name: logger-code
+          configMap:
+            name: request-logger-code
