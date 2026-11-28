@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: droppedneedle-recovery
+  namespace: media
+  labels:
+    app: droppedneedle-recovery
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsUser: 3000
+    runAsGroup: 3000
+    fsGroup: 3000
+  containers:
+    - name: droppedneedle
+      image: ghcr.io/droppedneedle/droppedneedle:latest
+      imagePullPolicy: Always
+      command:
+        - droppedneedle-tool
+      args:
+        - recovery-code
+        - --list-admins
+      env:
+        - name: PUID
+          value: "3000"
+        - name: PGID
+          value: "3000"
+        - name: PORT
+          value: "8688"
+        - name: TZ
+          value: "America/New_York"
+      volumeMounts:
+        - name: dn-config
+          mountPath: /app/config
+        - name: dn-cache
+          mountPath: /app/cache
+  volumes:
+    - name: dn-config
+      persistentVolumeClaim:
+        claimName: dn-config-pvc
+    - name: dn-cache
+      persistentVolumeClaim:
+        claimName: dn-cache-pvc

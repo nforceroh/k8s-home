@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tools
+
+resources:
+  - request-logger-configmap.yaml
+  - request-logger-deployment.yaml
+  - request-logger-service.yaml

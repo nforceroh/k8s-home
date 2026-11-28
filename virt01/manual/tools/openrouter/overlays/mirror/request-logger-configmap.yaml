@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: request-logger-code
+data:
+  server.py: |
+    import hashlib
+    import json
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import sys
+
+    class Handler(BaseHTTPRequestHandler):
+        def _handle(self):
+            length = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(length) if length else b""
+            record = {
+                "method": self.command,
+                "path": self.path,
+                "content_length": length,
+                "body_sha256": hashlib.sha256(body).hexdigest(),
+                "authorization_present": bool(self.headers.get("Authorization")),
+            }
+            print(json.dumps(record), flush=True)
+            self.send_response(204)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = _handle
+        do_POST = _handle
+        do_PUT = _handle
+        do_PATCH = _handle
+        do_DELETE = _handle
+        do_HEAD = _handle
+
+        def log_message(self, format, *args):
+            return
+
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

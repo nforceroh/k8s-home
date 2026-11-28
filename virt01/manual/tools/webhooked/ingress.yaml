@@ -1,7 +1,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: webhooksite-ingress
+  name: webhooked-ingress
+  namespace: tools
   annotations:
     cert-manager.io/cluster-issuer: nf-lab
     cert-manager.io/private-key-rotation-policy: Always
@@ -10,17 +11,17 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: webhook.k3s.nf.lab
+    - host: webhooked.k3s.nf.lab
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: webhooksite
+                name: webhooked-svc
                 port:
-                  number: 80
+                  number: 8000
   tls:
     - hosts:
-        - webhook.k3s.nf.lab
-      secretName: webhooksite-tls
+        - webhooked.k3s.nf.lab
+      secretName: webhooked-tls

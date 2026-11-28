@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openrouter-nginx
+data:
+  nginx.conf: |
+    user nginx;
+    worker_processes auto;
+    error_log /dev/stderr notice;
+    pid /var/run/nginx.pid;
+
+    events {
+        worker_connections 4096;
+    }
+
+    http {
+        access_log /dev/stdout;
+        client_max_body_size 50m;
+        proxy_http_version 1.1;
+        resolver 10.96.0.10 ipv6=off valid=300s;
+        proxy_buffer_size 64k;
+        proxy_buffers 8 64k;
+        proxy_busy_buffers_size 128k;
+
+        server {
+            listen 80;
+            server_name _;
+
+            location /api/ {
+                allow 10.0.0.0/8;
+                allow 172.16.0.0/12;
+                allow 192.168.0.0/16;
+                allow 74.138.74.249/32;
+                deny all;
+
+                proxy_pass https://openrouter.ai;
+                proxy_ssl_server_name on;
+                proxy_ssl_name openrouter.ai;
+                proxy_set_header Host openrouter.ai;
+                proxy_set_header Connection "";
+                proxy_buffering off;
+                proxy_read_timeout 600s;
+                proxy_send_timeout 600s;
+            }
+
+            location / {
+                proxy_pass https://openrouter.ai;
+                proxy_ssl_server_name on;
+                proxy_ssl_name openrouter.ai;
+                proxy_redirect https://openrouter.ai/ /;
+                proxy_set_header Host openrouter.ai;
+                proxy_set_header Connection "";
+                proxy_set_header Accept-Encoding "";
+                proxy_buffering off;
+                proxy_read_timeout 600s;
+                proxy_send_timeout 600s;
+                sub_filter_once off;
+                sub_filter_types text/html application/json text/javascript application/javascript text/css;
+                sub_filter '<head>' '<head><script>(function(){var r=Location.prototype.replace;Location.prototype.replace=function(u){try{var x=new URL(u,window.location.origin);if(x.hostname==="openrouter.ai"){x.hostname="openrouter.nforcer.com";u=x.toString()}}catch(e){}return r.call(window.location,u)}}())</script>';
+            }
+        }
+
+        server {
+            listen 80;
+            server_name claude.nforcer.com;
+
+            location / {
+                return 302 https://claude.ai$request_uri;
+            }
+        }
+    }

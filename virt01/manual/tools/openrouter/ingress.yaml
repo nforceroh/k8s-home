@@ -1,0 +1,53 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: openrouter-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    external-dns.kubernetes.io/target: dual.nforcer.com
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: openrouter.nforcer.com
+      http:
+        paths:
+          - backend:
+              service:
+                name: openrouter-svc
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+  tls:
+    - hosts:
+        - openrouter.nforcer.com
+      secretName: openrouter-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: claude-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    external-dns.kubernetes.io/target: dual.nforcer.com
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: claude.nforcer.com
+      http:
+        paths:
+          - backend:
+              service:
+                name: openrouter-svc
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+  tls:
+    - hosts:
+        - claude.nforcer.com
+      secretName: claude-tls
