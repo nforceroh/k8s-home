@@ -9,5 +9,8 @@ spec:
     - port: 8112
       protocol: TCP
       name: deluge-svc-port
+    - port: 58846
+      protocol: TCP
+      name: deluge-daemon-svc-port
   selector:
     app: deluge

@@ -42,6 +42,9 @@ spec:
             - containerPort: 8112
               name: deluge-port
               protocol: TCP
+            - containerPort: 58846
+              name: deluge-daemon
+              protocol: TCP
           resources:
             requests:
               memory: 1Gi
