@@ -51,6 +51,9 @@ pod-gateway:
             DNS_SERVER: "off"
             DNS_UPSTREAM_RESOLVER_TYPE: plain
             DNS_UPSTREAM_PLAIN_ADDRESSES: "1.1.1.1:53"
+            # TEST: keep wg0 up on healthcheck failure instead of tearing it
+            # down every ~11s, to see whether a stable tunnel recovers.
+            HEALTH_RESTART_VPN: "off"
           # All TorGuard connection details (including the non-secret
           # endpoint/pubkey/DNS) live in the torguard-wireguard SealedSecret -
           # see templates/torguard-wireguard-sealed.yaml.
