@@ -1,0 +1,7 @@
+# Dedicated throwaway namespace: no routed-gateway label (pod-gateway webhook
+# ignores it) and no NetworkPolicies, so the test isolates TorGuard + gluetun
+# from the pod-gateway setup. Tear down with: kubectl delete ns gluetun-test
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gluetun-test
