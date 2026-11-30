@@ -41,6 +41,16 @@ pod-gateway:
             FIREWALL_OUTBOUND_SUBNETS: "10.244.0.0/16,10.96.0.0/12"
             # Allow inbound BitTorrent and Soulseek peer connections arriving on wg0.
             FIREWALL_VPN_INPUT_PORTS: "20202,50300"
+            # pod-gateway's own DNS server already owns :53 in the shared pod
+            # netns and serves the routed clients, so gluetun's built-in DNS
+            # server only fails to bind. Turn it off; gluetun then requires
+            # plain upstreams for its own lookups (healthcheck, public IP) -
+            # 1.1.1.1 is not in FIREWALL_OUTBOUND_SUBNETS, so it goes via wg0.
+            # The resolver type must be set explicitly: gluetun still defaults
+            # it to "dot" and refuses to start with the server off.
+            DNS_SERVER: "off"
+            DNS_UPSTREAM_RESOLVER_TYPE: plain
+            DNS_UPSTREAM_PLAIN_ADDRESSES: "1.1.1.1:53"
           # All TorGuard connection details (including the non-secret
           # endpoint/pubkey/DNS) live in the torguard-wireguard SealedSecret -
           # see templates/torguard-wireguard-sealed.yaml.
