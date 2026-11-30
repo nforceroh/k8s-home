@@ -1,2 +1,0 @@
-# TorGuard WireGuard configs contain the private key - never commit them.
-*.conf
