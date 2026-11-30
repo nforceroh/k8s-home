@@ -39,8 +39,8 @@ pod-gateway:
             # this out as needed "for Kubernetes sidecars".
             FIREWALL_INPUT_PORTS: "8472"
             FIREWALL_OUTBOUND_SUBNETS: "10.244.0.0/16,10.96.0.0/12"
-            # Allow inbound BitTorrent peer connections arriving on wg0.
-            FIREWALL_VPN_INPUT_PORTS: "20202"
+            # Allow inbound BitTorrent and Soulseek peer connections arriving on wg0.
+            FIREWALL_VPN_INPUT_PORTS: "20202,50300"
           # All TorGuard connection details (including the non-secret
           # endpoint/pubkey/DNS) live in the torguard-wireguard SealedSecret -
           # see templates/torguard-wireguard-sealed.yaml.
@@ -108,8 +108,8 @@ pod-gateway:
   # generated settings ConfigMap. All target apps already live in "torrent".
   routed_namespaces: []
 
-  # Static VXLAN IP + wg0 port forwarding for Deluge (must match TorGuard port
-  # forward and FIREWALL_VPN_INPUT_PORTS above; IP < VXLAN_GATEWAY_FIRST_DYNAMIC_IP).
+  # Static VXLAN IPs + wg0 port forwarding (must match TorGuard port forwards
+  # and FIREWALL_VPN_INPUT_PORTS above; IP < VXLAN_GATEWAY_FIRST_DYNAMIC_IP).
   publicPorts:
     - hostname: deluge
       IP: 10
@@ -118,6 +118,11 @@ pod-gateway:
           port: 20202
         - type: udp
           port: 20202
+    - hostname: slskd
+      IP: 11
+      ports:
+        - type: tcp
+          port: 50300
 
   settings:
     # Calico here installs only a single default route (no automatic
