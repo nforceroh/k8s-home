@@ -77,13 +77,6 @@ pod-gateway:
               subPath: post-rules.txt
               readOnly: true
 
-  webhook:
-      containers:
-        main:
-          image:
-            repository: ghcr.io/angelnu/gateway-admision-controller
-            pullPolicy: Always
-
   networkpolicies:
     main:
       enabled: true
