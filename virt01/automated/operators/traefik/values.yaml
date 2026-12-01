@@ -18,8 +18,8 @@ traefik:
       metallb.io/address-pool: vlan1000-infra
       external-dns.kubernetes.io/hostname: traefik.k3s.nf.lab
       external-dns.kubernetes.io/access: public
-    type: LoadBalancer
     spec:
+      type: LoadBalancer
       externalTrafficPolicy: Local
 
   ingressRoute:
