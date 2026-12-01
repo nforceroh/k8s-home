@@ -1,0 +1,48 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: btmgr
+  namespace: torrent
+spec:
+  schedule: "0 * * * *"          # hourly
+  concurrencyPolicy: Forbid       # never overlap runs (single SQLite writer)
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300  # a run must never hang past 5 min
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: btmgr
+              image: ghcr.io/nforceroh/btmgr:latest
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - secretRef:
+                    name: btmgr-env
+              env:
+              - name: DELUGE_URL
+                value: "https://deluge.k3s.nf.lab/json"
+              - name: MINIMUM_SEED_TIME
+                value: "72"
+              - name: DELETE_COOLDOWN_TIME
+                value: "24"
+              - name: ALERT_RESEND_HOURS
+                value: "24"      # minimum hours before re-sending an unchanged alert (0 = every run)
+              volumeMounts:
+                - name: state
+                  mountPath: /data
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+          volumes:
+            - name: state
+              persistentVolumeClaim:
+                claimName: btmgr-state
