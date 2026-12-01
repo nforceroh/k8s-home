@@ -1,7 +1,7 @@
 apiVersion: v2
 name: silence-operator
-version: 1.0.2
+version: 1.0.3
 dependencies:
 - name: silence-operator
   repository: oci://gsoci.azurecr.io/charts/giantswarm
-  version: 0.21.1
+  version: 0.22.0
