@@ -4,15 +4,15 @@ valkey:
     enabled: false
   auth:
     enabled: false
-  valkeyConfig: |-
+  extraConfig: |-
     appendonly yes
     save ""
     maxmemory 3gb
     maxmemory-policy noeviction
-  dataStorage:
+  persistence:
     enabled: true
-    requestedSize: 8Gi
-    keepPvc: true
+    size: 8Gi
+    keepOnUninstall: true
   resources:
     requests:
       cpu: 10m
