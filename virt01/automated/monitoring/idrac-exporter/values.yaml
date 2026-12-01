@@ -13,19 +13,26 @@ idrac-exporter:
         password: monitor
         
     metrics:
-      processors: true  # CONFIG_METRICS_PROCESSORS=false
-      system: true      # CONFIG_METRICS_SYSTEM=false
-      sensors: true     # CONFIG_METRICS_SENSORS=false
-      power: true       # CONFIG_METRICS_POWER=false
-      events: true      # CONFIG_METRICS_EVENTS=false
-      storage: true     # CONFIG_METRICS_STORAGE=false
-      memory: true      # CONFIG_METRICS_MEMORY=false
-      network: true     # CONFIG_METRICS_NETWORK=false
-      extra: true       # CONFIG_METRICS_EXTRA=false
-
-    events:
-      severity: warning
-      maxage: 7d
+      processors:
+        enabled: true  # CONFIG_METRICS_PROCESSORS_ENABLED=false
+      system:
+        enabled: true  # CONFIG_METRICS_SYSTEM_ENABLED=false
+      sensors:
+        enabled: true  # CONFIG_METRICS_SENSORS_ENABLED=false
+      power:
+        enabled: true  # CONFIG_METRICS_POWER_ENABLED=false
+      events:
+        enabled: true  # CONFIG_METRICS_EVENTS_ENABLED=false
+        severity: warning
+        maxage: 7d
+      storage:
+        enabled: true  # CONFIG_METRICS_STORAGE_ENABLED=false
+      memory:
+        enabled: true  # CONFIG_METRICS_MEMORY_ENABLED=false
+      network:
+        enabled: true  # CONFIG_METRICS_NETWORK_ENABLED=false
+      extra:
+        enabled: true  # CONFIG_METRICS_EXTRA_ENABLED=false
 
   env:
   - name: CONFIG_DEFAULT_USERNAME
