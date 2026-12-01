@@ -5,7 +5,7 @@ sources:
     spec:
       url: "https://helm.openwebui.com/"
       name: "open-webui"
-      version: "16.*.*"
+      version: "17.*.*"
 conditions: {}
 targets:
   chart:

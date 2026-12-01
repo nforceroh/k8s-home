@@ -1,7 +1,7 @@
 apiVersion: v2
 name: open-webui
-version: 1.0.24
+version: 1.0.25
 dependencies:
 - name: open-webui
   repository: https://helm.openwebui.com/
-  version: 17.5.0
+  version: 18.5.0
