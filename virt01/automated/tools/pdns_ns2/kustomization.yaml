@@ -5,10 +5,10 @@ namespace: tools
 
 labels:
   - pairs:
-      app: powerdns-ns2
+      app: pdns-ns2
 
 resources:
-  - powerdns-ns2-config-sealed.yaml
+  - pdns-ns2-config-sealed.yaml
   - deployment.yaml
   - serviceaccount.yaml
   - services.yaml
