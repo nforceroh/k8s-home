@@ -1,0 +1,43 @@
+# Wrapper values for the External Secrets Operator (ESO) + a ClusterSecretStore for OpenBao.
+# Upstream chart values: https://github.com/external-secrets/external-secrets/blob/main/deploy/charts/external-secrets/values.yaml
+# Setup and usage: readme.md in this directory.
+
+# ---------------------------------------------------------------------------
+# Consumed by templates/clustersecretstore.yaml (not by the subchart).
+# Nothing here is secret: ESO authenticates to OpenBao with its own Kubernetes
+# service-account token (Kubernetes auth), so no credential is stored anywhere.
+# ---------------------------------------------------------------------------
+clusterSecretStore:
+  enabled: true
+  name: openbao
+  # In-cluster Service of the manual OpenBao deployment (virt01/manual/tools/openbao).
+  server: http://openbao.tools.svc.cluster.local:8200
+  # KV v2 mount that holds the secrets; layout inside it: <namespace>/<appname>
+  mountPath: secret
+  kvVersion: v2
+  auth:
+    # Path of the Kubernetes auth method and the role in OpenBao (created per readme.md).
+    mountPath: kubernetes
+    role: eso
+    # The ServiceAccount ESO authenticates as. Its name is the chart fullname, which is
+    # "external-secrets" because the Argo Application (release) is named external-secrets.
+    serviceAccount:
+      name: external-secrets
+      namespace: external-secrets
+
+# ---------------------------------------------------------------------------
+# Subchart (external-secrets)
+# ---------------------------------------------------------------------------
+external-secrets:
+  installCRDs: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # Left off on purpose: ESO syncs before kube-prometheus-stack on a rebuild, so the
+  # ServiceMonitor CRD may not exist yet. Enable once monitoring is up.
+  serviceMonitor:
+    enabled: false

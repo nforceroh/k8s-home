@@ -61,7 +61,52 @@ openbao:
         }
 
         disable_mlock = true
-    
+
+        # Declarative self-initialization: runs ONCE, on the first start of an EMPTY data store,
+        # instead of `bao operator init`. The root token is revoked afterwards and no recovery keys
+        # are generated (see readme.md, "Bootstrap with self-initialization").
+        # Do not put the words HOST_IP, POD_IP, HOSTNAME, API_ADDR, TRANSIT_ADDR or RAFT_ADDR in
+        # this file: the chart replaces them with sed at container start.
+        initialize "policy" {
+          request "admin-policy" {
+            operation = "update"
+            path      = "sys/policies/acl/admin"
+            data = {
+              policy = <<-EOF
+                path "*" {
+                  capabilities = ["create", "update", "read", "delete", "list", "scan", "sudo"]
+                }
+              EOF
+            }
+          }
+        }
+
+        initialize "identity" {
+          request "mount-userpass" {
+            operation = "update"
+            path      = "sys/auth/userpass"
+            data = {
+              type = "userpass"
+              path = "userpass"
+            }
+          }
+
+          request "create-admin-user" {
+            operation = "update"
+            path      = "auth/userpass/users/admin"
+            data = {
+              # bcrypt hash, read from the environment (Secret openbao-bootstrap) - never inline it here.
+              password_hash = {
+                eval_type       = "string"
+                eval_source     = "env"
+                env_var         = "INITIAL_ADMIN_PASSWORD_HASH"
+                require_present = true
+              }
+              token_policies = ["admin"]
+            }
+          }
+        }
+
     # Expose OpenBao through Traefik; use kubectl port-forward for direct access.
     ingress:
       enabled: true
@@ -175,7 +220,14 @@ openbao:
     #   - envName: BAO_TOKEN
     #     secretName: openbao-transit-token
     #     secretKey: token
-    
+
+    # Bootstrap admin: bcrypt hash consumed by the `initialize` block above (first start only).
+    # Create the Secret before installing - see readme.md.
+    extraSecretEnvironmentVars:
+      - envName: INITIAL_ADMIN_PASSWORD_HASH
+        secretName: openbao-bootstrap
+        secretKey: admin-password-hash
+
     # Pre-stop hook for graceful shutdown
     preStopSleepSeconds: 10
     terminationGracePeriodSeconds: 30

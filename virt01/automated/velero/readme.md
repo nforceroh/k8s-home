@@ -10,7 +10,7 @@ Each file contains two `Schedule` resources:
 - **Daily local** - 7-day retention (168h), runs daily at staggered times
 - **Weekly offsite** - 30-day retention (720h), runs weekly (Wednesday) with `snapshotMoveData: true` for offsite copy
 
-## Current Schedules (23 apps, 46 schedules)
+## Current Schedules (24 apps, 48 schedules)
 
 | Namespace | App | Daily (Local) | Weekly (Offsite) |
 |-----------|-----|---------------|------------------|
@@ -34,6 +34,7 @@ Each file contains two `Schedule` resources:
 | smallstep | smallstep | 05:00 UTC | Wed 05:00 UTC |
 | tools | kms | 05:00 UTC | Wed 05:00 UTC |
 | tools | lubelog | 05:10 UTC | Wed 05:10 UTC |
+| tools | openbao | 05:30 ET | Wed 05:30 ET |
 | torrent | deluge | 06:10 UTC | Wed 06:10 UTC |
 | torrent | prowlarr | 06:40 UTC | Wed 06:40 UTC |
 | torrent | seerr | 06:30 UTC | Wed 04:30 UTC |

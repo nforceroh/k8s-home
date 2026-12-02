@@ -8,12 +8,12 @@ Traefik publishes `https://openbao.nf.lab`. cert-manager issues the server certi
 
 OpenBao does not create the static seal key. Generate it once, keep the same key and `current_key_id`, and make a backup before initializing OpenBao.
 
-Keep these items in the private [`k8s-home-secrets`](https://github.com/nforceroh/k8s-home-secrets) repository:
+Four things must survive a rebuild. Keep the first two **apart from each other**: a snapshot is encrypted by the seal key, so anyone holding both can read all your secrets.
 
-- `openbao/static-unseal.key` - the 32-byte static seal key
-- Raft snapshots - OpenBao's encrypted stored data
-- Recovery keys from `bao operator init`
-- The initial root token, or recovery keys sufficient to generate a replacement token
+- `openbao/static-unseal.key` - the 32-byte static seal key (private `k8s-home-secrets` repository, or offline)
+- Backups of the data: Raft snapshots and the Velero volume backup (see **Back up and recover OpenBao**). Store snapshots somewhere other than where the key lives.
+- Recovery keys from `bao operator rotate-keys -init -target=recovery` (generated after bootstrap; see below). Offline storage.
+- The `admin` password. Self-initialization revokes the initial root token and OpenBao never creates a new one without the recovery keys, so the recovery keys are your only way back in if the password is lost.
 
 The Helm values and static seal configuration are in this public repository. The key itself must not be added here.
 
@@ -48,17 +48,33 @@ This is a raw 32-byte file; do not open and resave it in a text editor. Keep the
 
 The OpenBao Agent Injector is disabled in [`values.yaml`](./values.yaml). This avoids a server-side-apply ownership conflict on its mutating webhook during Helm upgrades. It also means pods cannot use OpenBao Agent Injector annotations to inject secrets. This is separate from TLS certificate issuance: cert-manager still issues the Ingress certificate, and the injector is not needed for that.
 
-## Install and initialize
+## Install and bootstrap
 
-Build the chart dependency, create the Kubernetes Secret from that same file, then install the Helm chart. The chart creates the Ingress, and cert-manager's ingress-shim creates the certificate from its annotations:
+OpenBao bootstraps itself on its first start (declarative self-initialization, the `initialize` blocks in [`values.yaml`](./values.yaml)): it enables `userpass`, creates an `admin` policy and an `admin` user, then revokes the temporary root token. You do **not** run `bao operator init`. The admin password is supplied as a **bcrypt hash** through the `openbao-bootstrap` Secret, so no plaintext password is ever stored in git or the cluster.
+
+Self-initialization runs only against an **empty** data store. It is a no-op on an already-initialized instance (for example after a restore).
+
+First create the bcrypt hash. This reads the password from a hidden prompt (nothing in shell history or the process list) and needs `htpasswd` (`httpd-tools` on Fedora):
+
+```bash
+read -rsp 'Admin password: ' PW; echo
+HASH=$(printf %s "$PW" | htpasswd -niBC 10 "" | tr -d ':\n' | sed 's/^\$2y/\$2a/')
+unset PW
+```
+
+Build the chart dependency, create both Kubernetes Secrets, then install the Helm chart. The chart creates the Ingress, and cert-manager's ingress-shim creates the certificate from its annotations:
 
 ```bash
 KEY_FILE="$HOME/repositories/k8s-home-secrets/openbao/static-unseal.key"
 CHART_DIR="$HOME/repositories/k8s-home/virt01/manual/tools/openbao"
 
-helm dependency build "$CHART_DIR"
+helm dependency update "$CHART_DIR"
+kubectl create namespace tools --dry-run=client -o yaml | kubectl apply -f -
 kubectl create secret generic openbao-static-seal -n tools \
   --from-file=unseal.key="$KEY_FILE" --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic openbao-bootstrap -n tools \
+  --from-file=admin-password-hash=<(printf %s "$HASH") --dry-run=client -o yaml | kubectl apply -f -
+unset HASH
 
 helm upgrade --install openbao "$CHART_DIR" -n tools
 kubectl wait -n tools --for=condition=Ready certificate/openbao-tls --timeout=5m
@@ -73,33 +89,32 @@ For direct troubleshooting access, run:
 kubectl port-forward -n tools service/openbao 8200:8200
 ```
 
-The liveness probe treats sealed and uninitialized health responses as alive, so OpenBao stays running for bootstrap. Initialize OpenBao **once**, after the pod is running. The API listener uses HTTP inside the cluster, so the loopback bootstrap command also uses HTTP:
+Within about 10 seconds of the first start the pod becomes Ready and the log shows the bootstrap requests running. Do not set the log level to `trace`: self-initialization then logs request data, which is sensitive.
 
-```bash
-INIT_FILE="$HOME/repositories/k8s-home-secrets/openbao/initialization.json"
-if [ -e "$INIT_FILE" ]; then
-  echo "Initialization file already exists; do not overwrite it."
-  exit 1
-fi
+### Immediately after the first start
 
-umask 077
-kubectl exec -n tools openbao-0 -- \
-  env BAO_ADDR=http://127.0.0.1:8200 bao operator init -format=json > "$INIT_FILE"
-```
+1. Log in as `admin` (UI: **Username** method, or CLI `bao login -method=userpass username=admin`).
+2. **Generate recovery keys.** Self-initialization creates none, and without them a forgotten password cannot be recovered (there is no root token to fall back on). Store the output offline, separate from the seal key:
 
-The JSON file contains the initial root token and recovery keys. Keep it in the private repository or another secure place; do not add it to this public repository. The root token is used to sign in with the Token method in the UI. Auto-unseal uses the static key after initialization; recovery keys are still needed for certain administrative operations. Do not run `bao operator init` again when restoring an existing instance.
+   ```bash
+   export BAO_ADDR="https://openbao.nf.lab"
+   bao login -no-print -method=userpass username=admin
+   bao operator rotate-keys -init -key-shares=5 -key-threshold=3 -target=recovery
+   ```
+
+3. Do not take a snapshot yet: there is nothing worth backing up. Next, prove that backup and recovery work using test data (see **Back up and recover OpenBao**).
+
+If bootstrap fails, the pod log shows which `request` failed; fix the cause, delete the PVC `data-openbao-0` (the store is only partly initialized) and reinstall. A wrong or missing `openbao-bootstrap` Secret makes the pod fail to start (the hash is `require_present`), so it cannot silently create an account without a password.
 
 ## Username/password login
 
-The `userpass` auth method is enabled with an `admin` user and an `admin` policy for full OpenBao administration. The generated password is stored in `openbao/admin-credentials.json` in the private secrets repository. Use username `admin` and that password with the Username and Password login method in the UI. Keep the root token as a separate break-glass credential. The auth method, user, and policy are stored in OpenBao's data; after a fresh initialization, configure them again.
-
-Run this on your trusted workstation with `bao` and `jq` installed, not inside the OpenBao pod: it reads the private credential files on your workstation and connects to OpenBao through its HTTPS Ingress. To change the admin password, use the root token from the private initialization file. This prompts for the new password without echoing it or placing it in shell history, updates OpenBao, and replaces the saved password in the private credentials file:
+The `admin` user and `admin` policy are created at bootstrap. Use username `admin` with the Username and Password method in the UI. To change the password later, log in as `admin` and run this on your trusted workstation with `bao` and `jq` installed (not inside the pod). It prompts for the new password without echoing it or placing it in shell history, updates OpenBao, and replaces the saved password in the private credentials file. The bootstrap hash is only read on first start, so changing the password here does not need any chart change:
 
 ```bash
 (
 set -euo pipefail
 export BAO_ADDR="https://openbao.nf.lab"
-export BAO_TOKEN="$(jq -r '.root_token' "$HOME/repositories/k8s-home-secrets/openbao/initialization.json")"
+bao login -no-print -method=userpass username=admin   # prompts for the current password
 
 CREDENTIALS="$HOME/repositories/k8s-home-secrets/openbao/admin-credentials.json"
 umask 077
@@ -112,7 +127,7 @@ printf '\n'
 printf '%s' "$NEW_PASSWORD" > "$PASSWORD_FILE"
 unset NEW_PASSWORD
 
-bao write auth/userpass/users/admin "password=@$PASSWORD_FILE" policies=admin
+bao write auth/userpass/users/admin "password=@$PASSWORD_FILE" token_policies=admin
 jq --rawfile password "$PASSWORD_FILE" '.password = $password' "$CREDENTIALS" > "$UPDATED_FILE"
 chmod 600 "$UPDATED_FILE"
 mv "$UPDATED_FILE" "$CREDENTIALS"
@@ -140,40 +155,140 @@ kubectl exec -n tools openbao-0 -- \
 
 The status should report `Initialized: true` and `Sealed: false`. Clients connect through Traefik at `https://openbao.nf.lab`; they must trust the `nf-lab` CA certificate.
 
-## Back up OpenBao data
+## Back up and recover OpenBao
 
-The static key is **not** a backup of OpenBao's database. Save Raft snapshots to the private repository regularly. With the OpenBao CLI installed locally and authenticated to the instance:
+There are two independent backups. Neither is trustworthy until you have restored it at least once, so this section is a walkthrough: create test data, back it up, break something, recover, and verify.
+
+| Backup | What it is | Strength |
+| --- | --- | --- |
+| Raft snapshot | A consistent export made by OpenBao itself | The one to trust; works on any cluster |
+| Velero volume backup | A CSI/ZFS snapshot of the `data-openbao-0` volume, scheduled | Automatic; also copied offsite to R2 weekly |
+
+You need the `bao` CLI, logged in as `admin`, and the `velero` CLI:
 
 ```bash
 export BAO_ADDR="https://openbao.nf.lab"
-PRIVATE_REPO="$HOME/repositories/k8s-home-secrets"
-SNAPSHOT="$HOME/repositories/k8s-home-secrets/openbao/raft-$(date +%Y%m%d-%H%M%S).snap"
-
-bao operator raft snapshot save "$SNAPSHOT"
-git -C "$PRIVATE_REPO" add "openbao/$(basename "$SNAPSHOT")"
-git -C "$PRIVATE_REPO" commit -m "Back up OpenBao Raft data"
-git -C "$PRIVATE_REPO" push
+bao login -no-print -method=userpass username=admin
 ```
 
-Also retain a Longhorn backup of the OpenBao data volume if you use Longhorn backups. A Raft snapshot or storage-volume backup is needed to recover secrets and configuration; the seal key alone cannot restore them.
+### Step 1: create test data
+
+All values are fictional. The `note` secret holds a "canary" so you can tell afterwards *which* state you recovered.
+
+```bash
+bao secrets enable -path=restore-test kv-v2
+bao kv put restore-test/db   username=demo-user password=fictional-db-pass-1
+bao kv put restore-test/mail username=demo-mail password=fictional-mail-pass-2
+bao kv put restore-test/api  token=fictional-token-3
+bao kv put restore-test/note canary=written-BEFORE-backup
+
+bao kv list restore-test        # expect: api, db, mail, note
+```
+
+### Step 2: test the Raft snapshot
+
+1. **Back up.**
+
+   ```bash
+   umask 077
+   mkdir -p "$HOME/openbao-snapshots"
+   SNAPSHOT="$HOME/openbao-snapshots/raft-$(date +%Y%m%d-%H%M%S).snap"
+   bao operator raft snapshot save "$SNAPSHOT"
+   ls -l "$SNAPSHOT"
+   ```
+
+2. **Break something** (this is the data that was "lost" after the backup):
+
+   ```bash
+   bao kv metadata delete restore-test/mail
+   bao kv put restore-test/note canary=written-AFTER-backup
+   bao kv get restore-test/mail     # expect: No value found
+   ```
+
+3. **Recover** from the snapshot. This replaces all data in the instance with the snapshot's state:
+
+   ```bash
+   bao operator raft snapshot restore "$SNAPSHOT"
+   ```
+
+4. **Verify.** Your login stays valid because it already existed when the snapshot was taken; if a command says permission denied, log in again.
+
+   ```bash
+   bao kv get -field=username restore-test/mail    # expect: demo-mail  (the deleted secret is back)
+   bao kv get -field=canary   restore-test/note    # expect: written-BEFORE-backup  (not ...AFTER...)
+   ```
+
+   Seeing the `BEFORE` canary proves you recovered the earlier state, not just the current one.
+
+### Step 3: test the Velero backup
+
+The test data from Step 1 is already in place (the Raft restore put it back in its original state). A Velero restore cannot overwrite the live volume, so the script restores the backup into a scratch namespace and checks the data there. It does the whole cycle for you:
+
+```bash
+cd ~/repositories/k8s-home/virt01/manual/tools/openbao
+DRY_RUN=1 EXISTING=1 ./test-velero-restore.sh    # print the plan first
+EXISTING=1 ./test-velero-restore.sh              # then run it
+```
+
+What it does, in order, asking before each cluster change:
+
+1. Checks the cluster, Velero storage location, and that the Step 1 data exists.
+2. Takes a Velero backup of the OpenBao volume. If it does not complete, the script stops before touching anything.
+3. Deletes the `db`, `mail` and `api` secrets from the live instance (the "loss").
+4. Restores the backup into namespace `openbao-restore-test` and starts a second OpenBao on the restored volume.
+5. Logs in there and checks the three deleted secrets are present. It prints `RESULT: PASS` or `FAIL`.
+6. Removes the scratch namespace when you confirm. The Velero backup expires by itself after 24 hours.
+
+It needs `kubectl` and `jq`, and your `admin` password (hidden prompt, never stored). Without `EXISTING=1` it creates its own test data instead.
+
+### Step 4: clean up
+
+```bash
+bao secrets disable restore-test
+rm -f "$SNAPSHOT"
+```
+
+### Routine backups (after both tests pass)
+
+**Raft snapshot (primary).** Repeat the Step 2 "Back up" commands after any significant change and at least weekly. Copy the file to storage that is **separate from `static-unseal.key`**: the snapshot is encrypted by the seal, so anyone holding both can read all your secrets. Do not keep them in the same repository or bucket.
+
+**Velero (second layer).** Two Schedules in [`virt01/automated/velero/templates/tools-openbao-schedule.yaml`](../../../automated/velero/templates/tools-openbao-schedule.yaml) run automatically once Argo CD has synced them:
+
+| Schedule | When | Retention | Where |
+| --- | --- | --- | --- |
+| `tools-openbao-daily-local` | daily 05:30 (America/New_York) | 7 days | local ZFS snapshot |
+| `tools-openbao-weekly-offsite-cfr2` | Wednesday 05:30 | 30 days | moved to Cloudflare R2 |
+
+They select resources by the label `app.kubernetes.io/name: openbao`. The Secrets `openbao-static-seal` and `openbao-bootstrap` have no such label and are **not** backed up, on purpose: the seal key must not be stored next to the data it protects. After a restore you recreate them from **Install and bootstrap**.
+
+Take one on demand, and check it:
+
+```bash
+velero backup create openbao-manual-$(date +%Y%m%d-%H%M%S) \
+  --include-namespaces tools --selector app.kubernetes.io/name=openbao \
+  --snapshot-volumes --wait
+velero backup get | grep openbao
+```
+
+The volume snapshot is *crash-consistent* (OpenBao is running when it is taken). Raft normally recovers from that state, but it is not guaranteed, which is why the Raft snapshot stays primary. Failed scheduled backups raise the existing `VeleroBackupFailures` alert. Repeat the Step 3 test after upgrading Velero, OpenBao or the storage class; the weekly R2 copy is a separate code path, so also restore once from a backup made with `--snapshot-move-data`.
 
 ## Restore onto a new Kubernetes cluster
 
-The key is only the seal key; it does not contain your OpenBao data. Keep either a Longhorn backup of the `data-openbao-0` volume or a Raft snapshot in the private repository.
+The key is only the seal key; it does not contain your OpenBao data. You need either a Velero backup of the `data-openbao-0` volume or a Raft snapshot (see **Back up and recover OpenBao**).
 
-1. Rebuild Kubernetes and Longhorn. Restore cert-manager with the `nf-lab` ClusterIssuer and Traefik. Clone the public `k8s-home` repository and private `k8s-home-secrets` repository.
-2. Recreate namespace `tools`, the `openbao-static-seal` Secret, and the `openbao-tls` certificate using the commands in **Install and initialize**.
+1. Rebuild Kubernetes, OpenEBS ZFS and Velero (pointing at the same R2 bucket). Restore cert-manager with the `nf-lab` ClusterIssuer and Traefik. Clone the public `k8s-home` repository and private `k8s-home-secrets` repository.
+2. Recreate namespace `tools` and **both** Secrets, `openbao-static-seal` and `openbao-bootstrap`, using the commands in **Install and bootstrap**. Both are needed even for a volume restore: the pod references the bootstrap Secret and will not start without it. (The `openbao-tls` certificate is issued by cert-manager when the chart is applied.)
 3. Choose how to restore OpenBao's data:
-   - **Longhorn volume backup:** restore it as the `data-openbao-0` PVC in namespace `tools` **before** applying the chart. Do not initialize OpenBao; it should read the restored data and auto-unseal with the saved key.
-   - **Raft snapshot:** leave the PVC empty and continue. After installing the chart, initialize this fresh instance once, authenticate using its temporary root token, then run `bao operator raft snapshot restore <snapshot-file>`. The restore replaces the temporary instance's data with the snapshot. Afterward, use the original root token and recovery keys from the snapshot.
+   - **Velero volume backup:** restore the PVC into namespace `tools` **before** applying the chart, for example `velero restore create --from-backup <backup-name> --include-namespaces tools --include-resources persistentvolumeclaims,volumesnapshots.snapshot.storage.k8s.io,volumesnapshotcontents.snapshot.storage.k8s.io --wait` (the snapshot objects must be included: restoring only the PVC leaves it `Pending`), and wait until `data-openbao-0` is `Bound`. Then apply the chart. OpenBao reads the restored data and auto-unseals with the saved key; the bootstrap hash is ignored because the store is already initialized. Velero will not restore over an existing PVC, so delete a stale one first.
+   - **Raft snapshot:** leave the PVC empty and continue. The fresh instance bootstraps itself (it needs the `openbao-bootstrap` Secret, so create it as in **Install and bootstrap**). Log in as that temporary `admin`, then run `bao operator raft snapshot restore <snapshot-file>`. The restore replaces the temporary instance's data with the snapshot, including its users: afterwards log in with the `admin` password and the recovery keys the original instance had.
 4. Apply the Helm chart from this directory; it creates the ClusterIP Service and Traefik Ingress. The StatefulSet claim is named `data-openbao-0`.
-5. For a Raft snapshot restore, set `BAO_ADDR` and use the temporary root token to restore the saved snapshot:
+5. For a Raft snapshot restore, set `BAO_ADDR` and log in as the temporary `admin` to restore the saved snapshot:
    ```bash
    export BAO_ADDR="https://openbao.nf.lab"
-   bao login
+   bao login -method=userpass username=admin
    bao operator raft snapshot restore "$HOME/repositories/k8s-home-secrets/openbao/raft-YYYYMMDD-HHMMSS.snap"
    ```
-   `bao login` prompts for the temporary root token. After the restore, use the original root token and recovery keys from the snapshot.
+   `bao login` prompts for the password you hashed into `openbao-bootstrap`. After the restore, sign in again with the original instance's `admin` password.
 6. Check `bao status`; the restored instance should report `Initialized: true` and `Sealed: false`.
 
 See the [OpenBao Raft snapshot command documentation](https://openbao.org/docs/commands/operator/raft/) for snapshot save and restore details. Do not use `-force` for routine restores; it bypasses checks that the seal keys match the snapshot.

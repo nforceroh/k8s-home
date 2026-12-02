@@ -1,0 +1,46 @@
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: tools-openbao-daily-local
+  namespace: velero
+  annotations:
+    argocd.argoproj.io/sync-options: ForceNamespace=velero
+spec:
+  schedule: CRON_TZ=America/New_York 30 5 * * *
+  skipImmediately: false
+  template:
+    includedNamespaces:
+      - tools
+    includedResources:
+      - '*'
+    # Matches the OpenBao pod, its PVC (data-openbao-0) and chart objects. The Secrets
+    # openbao-static-seal and openbao-bootstrap carry no labels, so they are deliberately NOT
+    # backed up: the seal key must not sit next to the data it protects (see the OpenBao readme).
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: openbao
+    ttl: 168h0m0s
+    snapshotVolumes: true
+    snapshotMoveData: false
+---
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: tools-openbao-weekly-offsite-cfr2
+  namespace: velero
+  annotations:
+    argocd.argoproj.io/sync-options: ForceNamespace=velero
+spec:
+  schedule: CRON_TZ=America/New_York 30 5 * * 3
+  skipImmediately: false
+  template:
+    includedNamespaces:
+      - tools
+    includedResources:
+      - '*'
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: openbao
+    ttl: 720h0m0s
+    snapshotVolumes: true
+    snapshotMoveData: true
