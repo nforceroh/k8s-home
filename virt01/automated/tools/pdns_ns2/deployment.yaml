@@ -21,6 +21,29 @@ spec:
       - name: powerdns-ns2
         image: ghcr.io/nforceroh/pdns:latest
         imagePullPolicy: Always
+        startupProbe:
+          exec:
+            command: ["pdns_control", "rping"]
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 12
+        livenessProbe:
+          exec:
+            command: ["pdns_control", "rping"]
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          exec:
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                dig +norecurse +time=1 +tries=1 +noall +answer @127.0.0.1 nf.lab SOA | grep -q .
+                dig +tcp +norecurse +time=1 +tries=1 +noall +answer @127.0.0.1 nf.lab SOA | grep -q .
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
         resources:
           requests:
             cpu: 10m
