@@ -1,0 +1,17 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  annotations:
+    sealedsecrets.bitnami.com/cluster-wide: "true"
+  name: pdns-api-key
+  namespace: external-dns
+spec:
+  encryptedData:
+    pdns_api_key: AgAjsCCnkTGMoaeTdK6wCcnXSM0Ll/PZOQckuFzf5Fe9zTB0tAWWkcoK7TqwFGr6zBM66r6PrEaXHKyyPxru/BJUq8KcTs/d8BfMUwDnTldO5LNSAjPXwBIiIs/9Ltw/ncXAtizltRQEwijEs1PC5NpPlStrPsKq4soUYSn3gJWbZaYY0mVC0QP8zKkniqKV65Xo3uzkI5Omr/aOMRTSJrN9qmbbQliDHZoK70hgZ1f3TfU6Jh7O/vsxiO5vFRGKCirLo9G8nQ9I8Y3J+CW/txjvv4aGy8uo5vw8reHmisZ0dt8hzRzjqo7WSGvjJM6OVWUcXG51cevggpl/zEkEX+fkWZwXu0wPpTH0cnp1hgVrzkE3J4DSHEcU51QhHtrV0ZqE1ogBH4nhYJyybTzZUmY0+IrYdPX9kQQwKIeTCuHzhay+cKR3DrkIk+EWQUtKoSEgclXzU0TvwcZzRWUFmMIzIzaIijRA0ZtG3tcJ1SOb4qgcXIixvnxz4cTNrtXqH/x6iTR3P/STy/vWDttcYl2OujUJaBsuZuFnmIqEWySvCTKG4ylrAYnj8XynGGKr1/qfbmXifmNZUzFV5cUpJnMFe+0upvM+Zm/j1YeT7LuUmD7o/rT+dQw8fctB5RcU8Zkc8ZciTXhPOM+ddotn+KECe/PWJU276Dr0+QYme+fji2RZrRdttXBRsp9M23W6T6N+cJ/n2b/TXlyvo/GizcdZRi0JXs2FKg1AD3fFOkE1l36oYPo=
+  template:
+    metadata:
+      annotations:
+        sealedsecrets.bitnami.com/cluster-wide: "true"
+      name: pdns-api-key
+      namespace: external-dns

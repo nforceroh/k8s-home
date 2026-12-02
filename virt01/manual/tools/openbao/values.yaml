@@ -237,8 +237,7 @@ openbao:
 
   # CSI Provider (for Secrets Store CSI Driver)
   csi:
-    enabled: true
-    
+    enabled: false
     resources:
       requests:
         cpu: "100m"
@@ -267,14 +266,3 @@ openbao:
     enabled: true
     minAvailable: 1
 
-  # Priority Class
-  priorityClassName: ""
-
-  # Tolerations
-  tolerations: []
-
-  # Node Selector
-  nodeSelector: {}
-
-  # Topology Spread Constraints
-  topologySpreadConstraints: []

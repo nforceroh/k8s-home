@@ -27,5 +27,5 @@ external-dns:
     - name: EXTERNAL_DNS_PDNS_API_KEY
       valueFrom:
         secretKeyRef:
-          name: external-dns-pdns
+          name: pdns-api-key
           key: pdns_api_key

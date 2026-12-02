@@ -57,13 +57,10 @@ KEY_FILE="$HOME/repositories/k8s-home-secrets/openbao/static-unseal.key"
 CHART_DIR="$HOME/repositories/k8s-home/virt01/manual/tools/openbao"
 
 helm dependency build "$CHART_DIR"
-kubectl create namespace tools --dry-run=client -o yaml | kubectl apply -f -
-kubectl create secret generic openbao-static-seal \
-  --namespace tools \
-  --from-file=unseal.key="$KEY_FILE" \
-  --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic openbao-static-seal -n tools \
+  --from-file=unseal.key="$KEY_FILE" --dry-run=client -o yaml | kubectl apply -f -
 
-helm upgrade --install openbao "$CHART_DIR" --namespace tools
+helm upgrade --install openbao "$CHART_DIR" -n tools
 kubectl wait -n tools --for=condition=Ready certificate/openbao-tls --timeout=5m
 kubectl get pods -n tools -l app.kubernetes.io/name=openbao
 ```

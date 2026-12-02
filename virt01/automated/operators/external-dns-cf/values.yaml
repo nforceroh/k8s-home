@@ -30,5 +30,5 @@ external-dns:
     - name: CF_API_TOKEN
       valueFrom:
         secretKeyRef:
-          name: cf-api-token
+          name: cf-api-key
           key: cloudflare_api_token
