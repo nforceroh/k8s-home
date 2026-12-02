@@ -11,6 +11,3 @@ resources:
   - nut2mqtt-config-sealed.yaml
   - deployment.yaml
   - serviceaccount.yaml
-
-  generatorOptions:
-  disableNameSuffixHash: true
