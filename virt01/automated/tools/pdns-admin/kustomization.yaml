@@ -8,15 +8,11 @@ labels:
       app: pdns-admin
 
 resources:
+  - pdns-admin-config-sealed.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
   - serviceaccount.yaml
-
-secretGenerator:
-- name: pdns-admin-env
-  envs:
-  - env/env.txt
 
 generatorOptions:
   disableNameSuffixHash: true
