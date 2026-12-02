@@ -8,7 +8,6 @@ labels:
       app: openrouter
 
 resources:
-  - namespace.yaml
   - nginx-configmap.yaml
   - deployment.yaml
   - service.yaml

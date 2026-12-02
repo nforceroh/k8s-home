@@ -19,14 +19,14 @@ spec:
       serviceAccountName: nut2mqtt-sa
       containers:
         - name: nut2mqtt
-          image: harbor.nf.lab/homelab/nut2mqtt:latest
+          image: ghcr.io/nforceroh/nut2mqtt:latest
           imagePullPolicy: Always
           env:
             - name: TZ
               value: "America/New_York"
           envFrom:
           - secretRef:
-              name: nut2mqtt-env
+              name: nut2mqtt-config
           resources:
             limits:
               cpu: "1"

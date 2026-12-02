@@ -8,13 +8,9 @@ labels:
       app: nut2mqtt
 
 resources:
+  - nut2mqtt-config-sealed.yaml
   - deployment.yaml
   - serviceaccount.yaml
 
-secretGenerator:
-- name: nut2mqtt-env
-  envs:
-  - secrets/env.txt
-
-generatorOptions:
+  generatorOptions:
   disableNameSuffixHash: true
