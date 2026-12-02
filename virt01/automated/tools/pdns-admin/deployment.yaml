@@ -28,7 +28,7 @@ spec:
               containerPort: 80
           envFrom:
           - secretRef:
-              name: pdns-admin-env
+              name: pdns-admin-config
           resources:
             requests:
               cpu: "10m"
