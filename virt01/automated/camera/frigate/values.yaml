@@ -482,8 +482,8 @@ frigate:
         onvif:
           host: 10.40.2.198
           port: 80
-          user: thingino
-          password: {FRIGATE_RTSP_PASSWORD}
+          user: "thingino"
+          password: "{FRIGATE_RTSP_PASSWORD}"
       SittingRoom:
         enabled: true
         live:
