@@ -332,10 +332,12 @@ frigate:
         # Passed thru scrypted
         # Uses FFmpeg to pass the video through perfectly, but transcodes the ALAW audio to OPUS
         Kitchen_main:
-          - "ffmpeg:rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream0#video=copy#audio=opus"
+          - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.198/ch0#timeout=30
+          #- "ffmpeg:rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream0#video=copy#audio=opus"
         # Completely untouched raw stream for Frigate detect. No filters, no edits.
         Kitchen_sub:
-          - rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream1
+          - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.198/ch1#timeout=30
+          #- rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream1
         #Kitchen_sub:
         #  - "ffmpeg:rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream1#args=-c:v copy -an"
         # Kitchen_main:
@@ -477,6 +479,11 @@ frigate:
                 - audio
         objects:
           mask: 0.719,0.937,0.718,0.979,0.981,0.98,0.978,0.939
+        onvif:
+          host: 10.40.2.198
+          port: 80
+          user: thingino
+          password: {FRIGATE_RTSP_PASSWORD}
       SittingRoom:
         enabled: true
         live:
