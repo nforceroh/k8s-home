@@ -329,23 +329,10 @@ frigate:
           - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.185/ch0#timeout=30
         GarageInside_sub:
           - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.185/ch1#timeout=30
-        # Passed thru scrypted
-        # Uses FFmpeg to pass the video through perfectly, but transcodes the ALAW audio to OPUS
         Kitchen_main:
-          - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.198/ch0#timeout=30
-          #- "ffmpeg:rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream0#video=copy#audio=opus"
-        # Completely untouched raw stream for Frigate detect. No filters, no edits.
+          - rtsp://thingino:thingino@10.40.2.198/ch0#timeout=30
         Kitchen_sub:
-          - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.198/ch1#timeout=30
-          #- rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream1
-        #Kitchen_sub:
-        #  - "ffmpeg:rtsp://localrtsp:Localrtsp11!@10.40.1.41/stream1#args=-c:v copy -an"
-        # Kitchen_main:
-        #   - rtsp://scrypted-rtsp-svc:33759/75e57ba83105f666
-        #   - ffmpeg:Kitchen_main#audio=opus
-        # Kitchen_sub:
-        #   - rtsp://scrypted-rtsp-svc:33759/31e5716887d9312a
-        #   - ffmpeg:Kitchen_sub#audio=opus
+          - rtsp://thingino:thingino@10.40.2.198/ch1#timeout=30
         SittingRoom_main:
           - rtsp://thingino:{FRIGATE_RTSP_PASSWORD}@10.40.2.184/ch0#timeout=30
         SittingRoom_sub:
@@ -483,7 +470,7 @@ frigate:
           host: 10.40.2.198
           port: 80
           user: "thingino"
-          password: "{FRIGATE_RTSP_PASSWORD}"
+          password: "thingino"
       SittingRoom:
         enabled: true
         live:
