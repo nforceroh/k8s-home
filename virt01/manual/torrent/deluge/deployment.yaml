@@ -25,7 +25,7 @@ spec:
       restartPolicy: Always 
       containers:
         - name: deluge
-          image: lscr.io/linuxserver/deluge:latest
+          image: linuxserver/deluge:amd64-2.2.0-ls387
           imagePullPolicy: Always
           env:
             - name: PUID
