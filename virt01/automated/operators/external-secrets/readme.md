@@ -27,20 +27,25 @@ with the Kubernetes TokenReview API (the OpenBao service account already has the
 binding, created by its chart).
 
 Secret layout in OpenBao: one KV v2 mount named `secret`, then `<k8s-namespace>/<appname>`, with the
-Kubernetes keys kept verbatim (`wg0.conf`, `admin-user-password`, ...):
+Kubernetes keys kept verbatim (`DELUGE_PASSWORD`, `mariadb-root-password`, ...). `<k8s-namespace>` is the
+namespace the Secret lives in on the cluster; `<appname>` is the app's folder name in this repo:
 
 ```text
 secret/
-  torrent/btmgr           keys: DELUGE_PASSWORD, SMTP_HOST, ...
-  databases/mariadb       keys: mariadb-root-password, mariadb-password, ...
-  mail/postfix            keys: DB_HOST, DB_PASSWORD, RELAY_PASSWORD, ...
-  tools/lubelog/mailinfo  keys: MailConfig__Password, ...      <- app with several Secrets: one level deeper
-  tools/lubelog/config    keys: userConfig
+  torrent/btmgr                                   -> Secret torrent/btmgr-env
+  mail/postfix                                    -> Secret mail/postfix-secrets
+  databases/mariadb/auth                          -> Secret databases/mariadb-auth        <- app with several
+  databases/mariadb/r2-backup                     -> Secret databases/r2-backup-secret       Secrets: one level
+  monitoring/kube-prometheus-stack/grafana-admin  -> Secret monitoring/grafana-admin-credentials   deeper
 ```
 
-An app with a single Kubernetes Secret uses `<namespace>/<appname>`. An app with several Secrets (lubelog,
-smallstep, ...) adds one level, `<namespace>/<appname>/<secret>`, because their keys can collide (several
-smallstep Secrets all use `password`) and each ExternalSecret reads one path.
+An app with a single Kubernetes Secret uses `<namespace>/<appname>`. An app with several Secrets adds one
+level, `<namespace>/<appname>/<purpose>`, because their keys can collide (both postgresql Secrets use
+`username` and `password`) and each ExternalSecret reads one path.
+
+**The values are not edited in OpenBao.** The source of truth is the private `k8s-home-secrets` repository:
+`openbao/secret/<path>.env` there is OpenBao's `secret/<path>`, and its `scripts/bao-push` writes it here.
+Its README covers storing, review, audit and backup; its `scripts/bao-diff` reports any drift.
 
 ## 1. Prepare OpenBao (once)
 
@@ -118,13 +123,18 @@ kubectl -n external-secrets-test get secret demo -o jsonpath='{.data}' | jq 'key
 ```
 
 Clean up afterwards: `kubectl delete namespace external-secrets-test` and `bao kv metadata delete secret/external-secrets-test/demo`.
+(`bao-diff` in `k8s-home-secrets` reports the demo secret as an orphan until it is deleted.)
 
 ## Using it in an app
 
-Replace the app's `*-sealed.yaml` with an ExternalSecret next to its other manifests. Omit `metadata.namespace`
-(Argo applies it into the Application's namespace):
+Replace the app's `<name>-sealed.yaml` with `<name>-externalsecret.yaml` next to its other manifests (in
+`templates/` for a Helm chart), and swap the file name in `kustomization.yaml` if there is one. Keep the
+**same target name** so the workload needs no change. `metadata.namespace` is optional (Argo or kustomize
+apply the app's namespace); the files generated during the migration set it explicitly:
 
 ```yaml
+# Builds the btmgr-env Secret from OpenBao: secret/torrent/btmgr (KV v2).
+# Source of truth: k8s-home-secrets/openbao/secret/torrent/btmgr.env
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -132,13 +142,19 @@ metadata:
 spec:
   refreshInterval: 1h
   secretStoreRef: {kind: ClusterSecretStore, name: openbao}
-  target: {name: btmgr-env, creationPolicy: Owner}
+  target: {name: btmgr-env, creationPolicy: Owner, deletionPolicy: Retain}
   dataFrom:
     - extract:
         key: torrent/btmgr            # <namespace>/<appname> under the "secret" mount
 ```
 
-Cut apps over one at a time and compare the old and new Secret's hashes before deleting the SealedSecret.
+**Order matters.** When Argo prunes a SealedSecret, Kubernetes deletes the Secret it owns. Push the data
+to OpenBao and check `scripts/bao-diff` in `k8s-home-secrets` **before** merging here. If the sync ran first,
+the ExternalSecrets show `SecretSyncedError` ("Secret does not exist") and retry with a growing delay (up to
+about 16 minutes). Once the data is in OpenBao, force a retry:
+`kubectl -n <ns> annotate externalsecret <name> force-sync="$(date +%s)" --overwrite`.
+
+Apps under `virt01/manual` are not synced by Argo: apply them with `kubectl apply -k <dir>`.
 Roll a workload on change with the existing `reloader` (`secret.reloader.stakater.com/reload: "<name>"`).
 If Argo shows an ExternalSecret permanently `OutOfSync` (the API server fills in defaults), enable
 `ServerSideApply=true` on that app's sync options.
@@ -149,8 +165,15 @@ If Argo shows an ExternalSecret permanently `OutOfSync` (the API server fills in
   stay in place and keep working; ESO just stops refreshing them (the store shows not Ready).
 - **Do not migrate these into OpenBao:** the secrets OpenBao needs in order to start or be restored
   (`openbao-static-seal`, `openbao-bootstrap`, Velero's `cf-credentials`, the Sealed Secrets key). They stay
-  as Sealed Secrets or manual Secrets. Keeping cert-manager, external-dns and smallstep credentials there too
-  is recommended.
+  as Sealed Secrets or manual Secrets, as do cert-manager's `tsig` (it issues OpenBao's ingress certificate)
+  and the smallstep CA. external-dns (`cf-api-key`, `pdns-api-key`) was moved to OpenBao on 2026-12-08: if
+  OpenBao is down, existing DNS records stay; only new record changes wait. On a rebuild, reach OpenBao with
+  `kubectl -n tools port-forward svc/openbao 8200` if `openbao.nf.lab` does not resolve yet.
+- **Traffic inside the cluster is plain HTTP.** The store uses `http://openbao.tools.svc.cluster.local:8200`,
+  so ESO's login token and the secret values cross the cluster network unencrypted (`https://openbao.nf.lab`
+  is TLS only up to Traefik). To close that, serve TLS from OpenBao itself and give the store a `caBundle`.
+- **`eso-read` can read the whole `secret` mount.** Keep only cluster secrets in it; anything else belongs in
+  another mount (or narrow the policy to the namespaces in use).
 - **Rebuild order:** restore OpenBao (see its readme) and finish step 1 *before* expecting stores to be Valid.
   Argo creates the store at wave 1 regardless; it becomes Valid on its own once OpenBao answers.
 - This store serves the single `secret` mount of this cluster's OpenBao. A second cluster has its own OpenBao;
