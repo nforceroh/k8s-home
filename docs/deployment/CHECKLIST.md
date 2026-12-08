@@ -28,24 +28,24 @@ repository plus `k8s-home-secrets` alone.
 - [x] Rotate the TMDB, Radarr and Sonarr API keys (F1)
 - [ ] Update the new Radarr and Sonarr keys in Subarr (through OpenBao, section 4),
       Arr MCP (through OpenBao, section 4), and the Prowlarr, Seerr and Bazarr settings
-- [ ] Delete `virt01/manual/torrent/testing/elsewherr/maps/config.yaml` (F1)
+- [x] Delete `virt01/manual/torrent/testing/elsewherr/maps/config.yaml` (F1) (b6ced87)
 - [ ] Change the Argo CD admin password; record where the plaintext is kept (F1)
 - [x] Delete `ref/talos/` (F1)
 - [ ] Decide whether to purge git history with `git filter-repo` (F1)
-- [ ] Fix the root `README.md` kubeseal section (namespace `common` vs
-      `sealed-secrets`) (F2)
+- [x] Fix the root `README.md` kubeseal section (namespace `common` vs
+      `sealed-secrets`) (F2) (checklist-pass-1)
 
 ## 2. Clean rebuild works
 
-- [ ] `calico-operator`: use multi-source so `operators/calico/values.yaml` is
-      applied; preview the diff before syncing (F3)
-- [ ] Give `calico-operator` an early sync wave (-2) (F8)
-- [ ] `bootstrap.sh`: install Calico when no CNI is present (F4)
-- [ ] `bootstrap.sh`: restore the sealed-secrets keys before installing Argo CD (F2)
-- [ ] `bootstrap.sh`: pin the Prometheus Operator and Argo CD CRD versions (F7)
-- [ ] Install guide: fix the duplicate section 17, annotate or remove section 22
-      (IPVS), correct the CIDRs in the reset block (F5)
-- [ ] Decide the order for restoring application data (runbook phase 7)
+- [x] `calico-operator`: use multi-source so `operators/calico/values.yaml` is
+      applied; preview the diff before syncing (F3) (checklist-pass-1); rendered Installation matches live field for field
+- [x] Give `calico-operator` an early sync wave (-2) (F8) (checklist-pass-1)
+- [x] `bootstrap.sh`: install Calico when no CNI is present (F4) (checklist-pass-1)
+- [x] `bootstrap.sh`: restore the sealed-secrets keys before installing Argo CD (F2) (checklist-pass-1)
+- [x] `bootstrap.sh`: pin the Prometheus Operator and Argo CD CRD versions (F7) (checklist-pass-1); Argo CD CRDs now come from its chart
+- [x] Install guide: fix the duplicate section 17, annotate or remove section 22
+      (IPVS), correct the CIDRs in the reset block (F5) (checklist-pass-1)
+- [ ] Confirm the suggested order for restoring application data (runbook phase 7)
 - [ ] Document the Home Assistant restore: where backups live and how to load one
       onto a fresh `ha-config-pvc`
 - [ ] Test a full clean rebuild from the runbook on a throwaway VM; fix what it
@@ -56,7 +56,7 @@ repository plus `k8s-home-secrets` alone.
 - [ ] `ai/hermes`, `ai/kubeopencode`, `ai/opencode`: fix the missing
       `../namespaces.yaml`, or move them to `deprecated/` (F9)
 - [ ] Update `AGENTS.md` to match the decision on the AI agents (F9)
-- [ ] `media/droppedneedle`: remove the stale `backup-schedule.yaml` entry (F9)
+- [x] `media/droppedneedle`: remove the stale `backup-schedule.yaml` entry (F9) (checklist-pass-1); `kubectl diff` shows no change from live
 - [ ] Keep or deprecate each app that is not running
       ([manual-apps.md](manual-apps.md)):
   - [ ] openwakeword
@@ -78,16 +78,17 @@ repository plus `k8s-home-secrets` alone.
 The External Secrets Operator is already deployed (sync wave 0). Sealed Secrets
 stays for what has to exist before OpenBao is running.
 
-- [ ] Decide which secrets stay sealed: at least OpenBao's own
-      `openbao-static-seal` and `openbao-bootstrap`, Velero's `cf-credentials`,
-      and anything OpenBao needs in order to start
+- [ ] Confirm which secrets stay sealed. Sealed in git on 2026-12-08: Velero
+      `cf-credentials`, cert-manager `tsig`, smallstep (4 files), and the manual
+      `poweradmin-config` and deluge `wg-config`. OpenBao's own
+      `openbao-static-seal` and `openbao-bootstrap` are created by hand
 - [x] `ClusterSecretStore` `openbao` with Kubernetes auth (role `eso`, read-only);
       setup in `virt01/automated/operators/external-secrets/readme.md`
-- [ ] First app: `media/subarr` (`subarr-config`), done together with the
+- [x] First app: `media/subarr` (`subarr-config`), done together with the
       Radarr and Sonarr key rotation
   - [x] Keys written to `secret/media/subarr`
   - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
-  - [ ] `k8s-home-secrets/subarr/` removed
+  - [x] `k8s-home-secrets/subarr/` removed (k8s-home-secrets 5252eca)
 - [ ] `camera/frigate` (`frigate-config`)
   - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
   - [x] Restarted with the OpenBao Secret; all 8 cameras streaming and
@@ -102,12 +103,21 @@ stays for what has to exist before OpenBao is running.
   - [x] Blocking-rules preview runs against Sonarr and Radarr with the new keys
   - [ ] Arr MCP starts in VS Code
   - [ ] `k8s-home-secrets/misc/mcp/arr-mcp.env` removed
-- [ ] Document the order: sealed-secrets → OpenBao → ESO store → apps
+- [x] Document the order: sealed-secrets → OpenBao → ESO store → apps (checklist-pass-1): runbook dependency chain and phase 7
 - [ ] Consider moving OpenBao from `manual/` to `automated/`, since many apps
       would then depend on it
 - [ ] Migrate app secrets one namespace at a time; remove each SealedSecret only
-      after its ExternalSecret is synced
-- [ ] Update `AGENTS.md` and the runbook secret workflow when done
+      after its ExternalSecret is synced. Argo CD apps: done (26 ExternalSecrets,
+      4ac5bb0). Manual apps still blocked by their old SealedSecret
+      (`SecretSyncedError`); compare with `scripts/compare-secret-openbao.sh`,
+      then delete the SealedSecret ([manual-apps.md](manual-apps.md)):
+  - [ ] `mail/relayer-secrets` (before dovecot)
+  - [ ] `mail/dovecot-secrets`
+  - [ ] `mail/mailgallows-secrets`
+  - [ ] `torrent/slskd-config`
+  - [ ] `databases/pgadmin-auth`: `helm upgrade` the `pgadmin` release (review
+        `helm diff` first: it also changes the Deployment and Ingress)
+- [x] Update `AGENTS.md` and the runbook secret workflow when done (checklist-pass-1)
 
 ## 5. Housekeeping
 
@@ -115,12 +125,22 @@ stays for what has to exist before OpenBao is running.
       itself (F6)
 - [ ] Remove the stale `pod-gateway` Helm release record; human review needed,
       since it deletes cluster state (F10)
-- [ ] Delete `appsConfigurator-minecraft.yaml` (F8)
-- [ ] Delete or correct `appsConfigurator/values.yaml` and `globalValues.yaml` (F8)
-- [ ] Remove the duplicate `syncPolicy` in `appsConfigurator-velero.yaml` (F8)
-- [ ] Give `mariadb-operator` an explicit sync wave (F8)
-- [ ] Delete `virt01/argocd/values.bak.yaml` and `updatecli/__pycache__/` (F8)
-- [ ] Delete or mark `ansible-k8s/` as not maintained (F8)
-- [ ] Remove the Velero schedules for `camera-scrypted`, `databases-redis` and
-      `media-aurral` (if aurral is retired) (F11)
-- [ ] Update the table in `virt01/automated/velero/readme.md` (F11)
+- [x] Delete `appsConfigurator-minecraft.yaml` (F8) (checklist-pass-1); then delete the ApplicationSet by hand (`appsconfigurator` does not prune)
+- [x] Delete or correct `appsConfigurator/values.yaml` and `globalValues.yaml` (F8) (checklist-pass-1): deleted, unused
+- [x] Remove the duplicate `syncPolicy` in `appsConfigurator-velero.yaml` (F8) (checklist-pass-1)
+- [x] Give `mariadb-operator` an explicit sync wave (F8) (checklist-pass-1); `cnpg-operator` moved from 2 to 0 so both run before `databases`
+- [x] Delete `virt01/argocd/values.bak.yaml` and `updatecli/__pycache__/` (F8) (checklist-pass-1)
+- [x] Delete or mark `ansible-k8s/` as not maintained (F8) (checklist-pass-1): marked
+- [x] Remove the Velero schedules for `camera-scrypted` and `databases-redis` (F11) (checklist-pass-1)
+- [ ] Remove the `media-aurral` and `media-lidarr` schedules if those apps are
+      retired. Lidarr's is in `velero/templates/deprecated/`, which Helm still renders
+- [x] Update the table in `virt01/automated/velero/readme.md` (F11) (checklist-pass-1); times are US Eastern, not UTC
+- [x] Seerr backups were empty: the schedule targeted namespace `torrent`, Seerr
+      runs in `media` (F13) (checklist-pass-1)
+  - [ ] After merging, confirm a Seerr backup includes `media/seerr-pvc`:
+        `velero backup create --from-schedule media-seerr-daily-local --wait`,
+        then `velero backup describe <name> --details`
+- [x] Delete `velero/scripts/create_schedule.sh` (made schedules outside Argo CD) (checklist-pass-1)
+- [ ] Leftovers in the cluster, all owner decisions: PVC `camera/scrypted-pvc`
+      (10Gi), ServiceAccount `default/prometheus-operator` (from an old
+      `bootstrap.sh` run), SealedSecret `ai/audiomuse-ai-config` (deprecated app)

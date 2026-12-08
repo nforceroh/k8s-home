@@ -13,7 +13,8 @@ restore documents in `ref/`. The results were compared with the live cluster.
 - Argo CD application status, Helm releases, the Calico Installation, kube-proxy
   settings and Velero schedules were read from the cluster.
 
-No changes were made to the cluster. `kubeconform` (schema validation) and
+No changes were made to the cluster. Progress on these findings is tracked in
+[CHECKLIST.md](CHECKLIST.md). `kubeconform` (schema validation) and
 `ansible-lint` were not available, so those checks were not run.
 
 **Overall:** the Argo CD side is in good shape. All 57 Applications are Synced
@@ -195,6 +196,12 @@ a `helm upgrade` or `helm uninstall` would act on Argo-managed objects.
 `argocd-virt01` allows every source repository, destination and cluster-scoped
 kind. That is acceptable for a single-tenant home lab. Note it in case the lab is
 ever shared.
+
+### F13. Seerr was not being backed up (found 2026-12-08, second pass)
+
+The Seerr Velero schedules targeted namespace `torrent`, but Seerr runs in
+`media`. Every backup completed with a single item and no data. The schedules
+now target `media` (`media-seerr-schedule.yaml`).
 
 ## Suggested order of work
 

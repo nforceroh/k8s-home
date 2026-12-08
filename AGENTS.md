@@ -9,11 +9,11 @@
 ## Repository Map
 
 - `virt01/argocd/` and `virt01/appsConfigurator/` configure Argo CD and application discovery. Changes here can affect how apps are installed or reconciled.
-- `virt01/globalValues.yaml` contains values shared by the virt01 app configuration.
-- `ansible-k8s/` contains Ansible roles and dependencies for preparing hosts and installing Kubernetes.
+- `ansible-k8s/` holds unmaintained Ansible roles kept for reference; host setup follows `ref/k8s-install-ubuntu/readme.md`.
 - `ref/` holds operational notes, reference configurations, and supporting scripts.
 - `scripts/` contains repository utilities; `updatecli/` contains chart-update automation.
 - `README.md` contains workstation setup and operational procedures.
+- `docs/deployment/` holds the rebuild runbook, the manual-app inventory and the review checklist.
 
 ## Working in This Repository
 
@@ -39,27 +39,34 @@ Single-context layout. See `docs/agents/domain.md`.
 
 ### AI Agents
 
-AI agents (KubeOpenCode, Hermes, OpenCode) are deployed in `virt01/manual/ai/`. These are manually managed outside Argo CD.
+Manifests for AI agents (KubeOpenCode, Hermes, OpenCode) are in
+`virt01/manual/ai/`, managed outside Argo CD. As of 2026-12-08 they are not
+deployed and their Kustomizations do not build (missing `../namespaces.yaml`);
+see `docs/deployment/CHECKLIST.md` section 3.
 
-#### Secret Management
+## Secret Management
 
-All agent secrets must use sealedsecrets. The workflow is:
+App secrets live in OpenBao and reach the cluster through the External Secrets
+Operator. Do not add plaintext credentials to this repository.
 
-1. Create a regular secret in a temp namespace
-2. Use `kubeseal` to create a `SealedSecret`
-3. Commit the `SealedSecret` to `~/repositories/k8s-home-secrets`
-4. Apply with `kubectl apply -f sealedsecret.yaml`
-
-Example for new agents:
-```bash
-kubectl create secret generic newagent-secrets \
-  --namespace=newagent \
-  --from-literal=openrouter-api-key=YOUR_OPENROUTER_API_KEY \
-  --dry-run=client -o json | \
-  kubeseal --format=yaml > ~/repositories/k8s-home-secrets/newagent-sealed-secret.yaml
-```
-
-See `virt01/manual/ai/create-secrets.sh` for existing agent secret creation scripts.
+- **Default:** add an `ExternalSecret` next to the app's manifests that reads
+  `secret/<namespace>/<app>` (one level deeper, `<namespace>/<app>/<secret>`,
+  when an app has several Secrets) from the `openbao` ClusterSecretStore. Keep
+  the Kubernetes key names verbatim. Pattern and cut-over steps:
+  `virt01/automated/operators/external-secrets/readme.md`.
+- **Writing values** is done by a person with `bao kv put` (or `bao kv patch`);
+  never put secret values in commands, files or commit messages you generate.
+- **Sealed Secrets** is only for what must exist before OpenBao runs (Velero's
+  `cf-credentials`, the cert-manager TSIG key, smallstep, and OpenBao's own
+  `openbao-static-seal` / `openbao-bootstrap`). Seal with `kubeseal` against the
+  `sealed-secrets` controller in namespace `sealed-secrets`, and keep the source
+  material in the private repository `~/repositories/k8s-home-secrets`.
+- **Workstation tools** read their secrets from `secret/workstation/<tool>` with
+  `mcp/bao-env.sh <path> -- <command>`.
+- **Manual apps:** when replacing a SealedSecret with an ExternalSecret, the old
+  SealedSecret must be deleted from the cluster by hand (Argo CD does not prune
+  manual apps); until then ESO reports `SecretSyncedError`. Compare values with
+  `scripts/compare-secret-openbao.sh` first.
 
 ## Certificates and DNS
 

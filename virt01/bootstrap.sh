@@ -1,67 +1,121 @@
 #!/bin/bash
-set -e
+# Bootstrap Argo CD on virt01. See docs/deployment/README.md (phases 3 to 5).
+#
+# Safe to rerun: every step checks first and skips what already exists.
+#
+#   SEALED_SECRETS_KEY_DIR   folder with nf-lab.crt and nf-lab.key
+#                            (default: ~/repositories/k8s-home-secrets/sealed-secrets)
+#   SKIP_SEALED_KEY=1        continue without restoring the sealed-secrets key
+#                            (only for a throwaway test cluster: nothing in git will decrypt)
+set -euo pipefail
 
-echo "=== Bootstrap ArgoCD on virt01 ==="
+cd "$(dirname "$0")"     # paths below are relative to virt01/
 
-# Check helm
+# Keep these in step with the charts in this repository:
+CALICO_VERSION=v3.32.1          # appsConfigurator-operators.yaml, calico-operator
+PROM_OPERATOR_VERSION=v0.95.2   # appVersion of kube-prometheus-stack (automated/monitoring)
+SEALED_SECRETS_KEY_DIR="${SEALED_SECRETS_KEY_DIR:-$HOME/repositories/k8s-home-secrets/sealed-secrets}"
+
+echo "=== Bootstrap Argo CD on $(kubectl config current-context) ==="
+
 if ! command -v helm &> /dev/null; then
-    echo "Installing helm..."
-    curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+    echo "helm is required: https://helm.sh/docs/intro/install/" >&2
+    exit 1
 fi
 
-# Add helm repos
 echo "=== Adding Helm repos ==="
 helm repo add argo https://argoproj.github.io/argo-helm 2>/dev/null || true
-helm repo add prometheus-community https://prometheus-community.github.io/helm-charts 2>/dev/null || true
+helm repo add projectcalico https://docs.tigera.io/calico/charts 2>/dev/null || true
 helm repo update
 
-# Create required namespaces
-echo "=== Creating namespaces ==="
-kubectl create namespace argocd 2>/dev/null || true
-kubectl create namespace monitoring 2>/dev/null || true
+# --- CNI ----------------------------------------------------------------------
+# Argo CD cannot start without a pod network, so Calico is applied here once.
+# Argo CD adopts it afterwards (Application calico-operator). helm template is
+# used instead of helm install so no Helm release record is left behind.
+if kubectl get installation.operator.tigera.io default &> /dev/null; then
+    echo "=== Calico already installed: skipping ==="
+else
+    echo "=== Installing Calico ${CALICO_VERSION} ==="
+    kubectl create namespace tigera-operator --dry-run=client -o yaml | kubectl apply -f -
+    calico_manifest="$(mktemp)"
+    trap 'rm -f "$calico_manifest"' EXIT
+    helm template calico-operator projectcalico/tigera-operator \
+        --version "${CALICO_VERSION}" -n tigera-operator \
+        -f automated/operators/calico/values.yaml > "$calico_manifest"
+    # The chart has no CRDs: the operator creates them when it starts (-manage-crds).
+    # Pass 1 creates the operator; its custom resources fail until the CRDs exist.
+    kubectl apply --server-side -f "$calico_manifest" || true
+    kubectl wait --for=condition=available --timeout=180s deployment/tigera-operator -n tigera-operator
+    until kubectl get crd installations.operator.tigera.io &> /dev/null; do sleep 5; done
+    kubectl wait --for=condition=established --timeout=120s crd/installations.operator.tigera.io
+    # Pass 2 creates the Installation and the other Calico custom resources
+    # (their CRDs can appear a few seconds apart, so retry).
+    for attempt in 1 2 3 4 5 6; do
+        kubectl apply --server-side -f "$calico_manifest" && break
+        [[ $attempt -eq 6 ]] && { echo "Calico custom resources could not be applied." >&2; exit 1; }
+        sleep 10
+    done
+    echo "Waiting for the node to become Ready..."
+    kubectl wait --for=condition=Ready node --all --timeout=600s
+fi
 
-# Install Prometheus CRDs (needed for ServiceMonitor/PrometheusRule)
-echo "=== Installing Prometheus CRDs ==="
-kubectl apply --server-side -f https://github.com/prometheus-operator/prometheus-operator/releases/latest/download/bundle.yaml
-sleep 5
+# --- Sealed Secrets key ---------------------------------------------------------
+# Must exist before the controller starts, or it generates a new key and nothing
+# sealed in git decrypts.
+if kubectl get secret nf-lab -n sealed-secrets &> /dev/null; then
+    echo "=== Sealed Secrets key nf-lab present: skipping ==="
+elif [[ -f "${SEALED_SECRETS_KEY_DIR}/nf-lab.crt" && -f "${SEALED_SECRETS_KEY_DIR}/nf-lab.key" ]]; then
+    echo "=== Restoring Sealed Secrets key nf-lab ==="
+    kubectl create namespace sealed-secrets --dry-run=client -o yaml | kubectl apply -f -
+    kubectl -n sealed-secrets create secret tls nf-lab \
+        --cert="${SEALED_SECRETS_KEY_DIR}/nf-lab.crt" --key="${SEALED_SECRETS_KEY_DIR}/nf-lab.key"
+    kubectl -n sealed-secrets label secret nf-lab sealedsecrets.bitnami.com/sealed-secrets-key=active
+    # If the controller is already running, it must restart to load the key
+    kubectl -n sealed-secrets delete pod -l app.kubernetes.io/name=sealed-secrets --ignore-not-found
+elif [[ "${SKIP_SEALED_KEY:-}" == "1" ]]; then
+    echo "=== WARNING: no Sealed Secrets key restored (SKIP_SEALED_KEY=1) ===" >&2
+else
+    echo "Sealed Secrets key not found in ${SEALED_SECRETS_KEY_DIR} (nf-lab.crt, nf-lab.key)." >&2
+    echo "Set SEALED_SECRETS_KEY_DIR, or SKIP_SEALED_KEY=1 for a throwaway cluster." >&2
+    exit 1
+fi
 
-# Install ArgoCD CRDs first with correct Helm labels
-echo "=== Installing ArgoCD CRDs ==="
-kubectl apply --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/crds/application-crd.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/crds/appproject-crd.yaml
-kubectl apply --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/crds/applicationset-crd.yaml
-sleep 5
+# --- Prometheus Operator CRDs ---------------------------------------------------
+# Several charts (Traefik, Argo CD) render ServiceMonitor/PrometheusRule objects and
+# fail without these CRDs. kube-prometheus-stack manages them once it is synced.
+if kubectl get crd servicemonitors.monitoring.coreos.com &> /dev/null; then
+    echo "=== Prometheus Operator CRDs present (managed by kube-prometheus-stack): skipping ==="
+else
+    echo "=== Installing Prometheus Operator CRDs ${PROM_OPERATOR_VERSION} ==="
+    kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+    kubectl apply --server-side \
+        -f "https://github.com/prometheus-operator/prometheus-operator/releases/download/${PROM_OPERATOR_VERSION}/stripped-down-crds.yaml"
+fi
 
-# Label CRDs for Helm adoption
-echo "=== Labeling CRDs for Helm ==="
+# --- Argo CD ------------------------------------------------------------------------
+# The chart installs its own CRDs (crds.install: true). After an etcd restore the CRDs
+# already exist; label them so Helm adopts them instead of failing.
 for crd in applications.argoproj.io appprojects.argoproj.io applicationsets.argoproj.io; do
-    kubectl label crd $crd app.kubernetes.io/managed-by=Helm --overwrite 2>/dev/null || true
-    kubectl annotate crd $crd meta.helm.sh/release-name=argocd --overwrite 2>/dev/null || true
-    kubectl annotate crd $crd meta.helm.sh/release-namespace=argocd --overwrite 2>/dev/null || true
+    if kubectl get crd "$crd" &> /dev/null; then
+        kubectl label crd "$crd" app.kubernetes.io/managed-by=Helm --overwrite
+        kubectl annotate crd "$crd" meta.helm.sh/release-name=argocd --overwrite
+        kubectl annotate crd "$crd" meta.helm.sh/release-namespace=argocd --overwrite
+    fi
 done
 
-# Update helm dependencies
-echo "=== Updating Helm dependencies ==="
+echo "=== Installing Argo CD ==="
 helm dependency update argocd
-
-# Install ArgoCD
-echo "=== Installing ArgoCD ==="
 helm upgrade --install argocd ./argocd \
     -n argocd \
     --create-namespace \
     --wait \
     --timeout 300s \
-    --values argocd/values.yaml 
+    --values argocd/values.yaml
 
-echo "=== ArgoCD installed successfully ==="
-echo "=== Waiting for pods to be ready ==="
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=argocd-server -n argocd --timeout=120s
 
-echo "=== Port-forwarding ArgoCD to localhost:8080 ==="
-kubectl port-forward -n argocd svc/argocd-server 8080:80 &
-
 echo ""
-echo "=== Done! ==="
-echo "ArgoCD is available at http://localhost:8080"
-echo "Username: admin"
-echo "Password is set in your values.yaml"
+echo "=== Done ==="
+echo "Argo CD: https://argo.k3s.nf.lab once Traefik, cert-manager and DNS have synced."
+echo "Until then: kubectl port-forward -n argocd svc/argocd-server 8080:80"
+echo "Next: runbook phase 6 (verify), then restore OpenBao (phase 7)."

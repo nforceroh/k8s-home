@@ -28,35 +28,40 @@ sudo apt install ansible kubectl -y
 curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | sudo bash
 ```
 
-## bootstrap argocd...
+## Bootstrap Argo CD
 
-## kubeseal
+See phase 5 of the [rebuild runbook](docs/deployment/README.md).
+
+## Secrets
+
+App secrets live in OpenBao and reach the cluster through the External Secrets
+Operator: see
+[`virt01/automated/operators/external-secrets/readme.md`](virt01/automated/operators/external-secrets/readme.md).
+Sealed Secrets is kept only for the secrets needed before OpenBao is running.
+
+### Seal a secret (kubeseal)
+
+The controller is `sealed-secrets` in namespace `sealed-secrets`. Its key,
+`nf-lab`, is backed up in `k8s-home-secrets/sealed-secrets/`; phase 4 of the
+runbook restores it. Install a `kubeseal` matching the controller (0.41.x):
 
 ```bash
-# https://github.com/bitnami-labs/sealed-secrets/blob/main/docs/bring-your-own-certificates.md
-# generate own cert
-export PRIVATEKEY="mytls.key"
-export PUBLICKEY="mytls.crt"
-export NAMESPACE="sealed-secrets"
-export SECRETNAME="mycustomkeys"
-openssl req -x509 -days 3650 -nodes -newkey rsa:4096 -keyout "$PRIVATEKEY" -out "$PUBLICKEY" -subj "/CN=sealed-secret/O=sealed-secret"
+KUBESEAL_VERSION=0.41.2
+curl -fsSL "https://github.com/bitnami-labs/sealed-secrets/releases/download/v${KUBESEAL_VERSION}/kubeseal-${KUBESEAL_VERSION}-linux-amd64.tar.gz" \
+  | tar -xz -C /tmp kubeseal
+sudo install -m 755 /tmp/kubeseal /usr/local/bin/kubeseal
+```
 
-# Create a tls k8s secret, using your recently created RSA key pair
-kubectl -n "$NAMESPACE" create secret tls "$SECRETNAME" --cert="$PUBLICKEY" --key="$PRIVATEKEY"
-kubectl -n "$NAMESPACE" label secret "$SECRETNAME" sealedsecrets.bitnami.com/sealed-secrets-key=active
+Seal against the live controller, or offline with the backed-up certificate:
 
-# Deleting the controller Pod is needed to pick the new keys
-kubectl -n  "$NAMESPACE" delete pod -l app.kubernetes.io/name=sealed-secrets
+```bash
+kubectl create secret generic <name> -n <namespace> --from-env-file=<file> \
+  --dry-run=client -o yaml \
+  | kubeseal --format yaml --controller-name sealed-secrets --controller-namespace sealed-secrets \
+  > <name>-sealed.yaml
 
-# See the new certificates (private keys) in the controller logs
-kubectl -n "$NAMESPACE" logs -l app.kubernetes.io/name=sealed-secrets
-
-wget https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.27.1/kubeseal-0.27.1-linux-amd64.tar.gzta
-sudo install -m 755 kubeseal /usr/local/bin/kubeseal
-
-kubeseal  --controller-name sealed-secrets --controller-namespace common
-
-kubectl create -f cert-manager.yaml -o yaml --dry-run=client|kubeseal --controller-name sealed-secrets --controller-namespace common > cert-manager-sealed.yaml
+# offline
+kubeseal --format yaml --cert ~/repositories/k8s-home-secrets/sealed-secrets/nf-lab.crt < secret.yaml > secret-sealed.yaml
 ```
 
 ## Fix UNBOUND PV

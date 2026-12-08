@@ -420,7 +420,7 @@ sudo kubeadm init \
 
 ---
 
-## 17. Configure kubectl
+## 17b. Configure kubectl
 
 ```bash
 mkdir -p $HOME/.kube
@@ -517,7 +517,15 @@ sudo update-grub
 ```
 
 
-## 19. Install CNI — Calico (** Now installed via ArgoCD **)
+## 19. Install CNI — Calico
+
+> On a **clean build**, install Calico with Helm and the repository's values as
+> described in phase 3 of the [rebuild runbook](../../docs/deployment/README.md);
+> Argo CD then adopts it (Application `calico-operator`, sync wave -2). Do not
+> use the upstream `custom-resources.yaml` below for that: it creates a
+> `192.168.0.0/16` pool that does not match the kubeadm pod CIDR. After a
+> **restore**, Calico comes back with etcd; use this section only for the
+> "Fix Calico RBAC after etcd restore" steps.
 
 ```bash
 # Install tigera operator
@@ -652,7 +660,11 @@ kubectl label nodes virt01 node.kubernetes.io/exclude-from-external-load-balance
 
 ---
 
-## 22. Configure kube-proxy for IPVS (MetalLB requirement)
+## 22. Configure kube-proxy for IPVS — do not apply
+
+> **Skip this section.** The cluster runs kube-proxy in iptables mode with
+> `strictARP: false`, and MetalLB L2 works with that (`strictARP` is only needed
+> in IPVS mode). Kept for reference.
 
 ```bash
 kubectl get configmap kube-proxy -n kube-system -o yaml | \
@@ -706,8 +718,8 @@ systemctl start containerd
 
 kubeadm init \
     --control-plane-endpoint $IP \
-    --pod-network-cidr=10.244.0.0/16,2001:db8:42:0::/56 \
-    --service-cidr=10.96.0.0/16,2001:db8:42:1::/112 \
+    --pod-network-cidr=10.244.0.0/16,fd00:244::/64 \
+    --service-cidr=10.96.0.0/16,fd00:96::/112 \
     --ignore-preflight-errors=DirAvailable--var-lib-etcd
 ```
 

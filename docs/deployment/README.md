@@ -30,11 +30,11 @@ phases in order: each one depends on the one before it.
 - **Networking:** Calico (VXLAN, BGP off), MetalLB L2, Traefik ingress, Multus.
 - **GitOps:** Argo CD deploys everything under `virt01/automated/`. Apps under
   `virt01/manual/` are applied by hand.
-- **Secrets:** Bitnami Sealed Secrets. Plain secrets and their source material
-  are kept in the private repository `nforceroh/k8s-home-secrets`. Planned: move
-  app secrets to OpenBao, read through the External Secrets Operator (already
-  deployed). Sealed Secrets stays for the few secrets needed before OpenBao
-  runs.
+- **Secrets:** OpenBao (`virt01/manual/tools/openbao/`), read by the External
+  Secrets Operator through the `openbao` ClusterSecretStore. Paths follow
+  `secret/<namespace>/<app>`. Bitnami Sealed Secrets remains for what has to
+  exist before OpenBao runs. Source material lives in the private repository
+  `nforceroh/k8s-home-secrets`.
 - **Backups:** Velero. Daily local snapshots, plus weekly copies to Cloudflare
   R2.
 
@@ -56,17 +56,26 @@ phases in order: each one depends on the one before it.
 Each item can only be recovered if you have the item before it:
 
 ```
-sealed-secrets private keys  ──►  every SealedSecret in git decrypts
-                                    │
-                                    ├─► Velero R2 credentials (cf-credentials)  ──►  application data
-                                    ├─► cert-manager / external-dns API keys     ──►  TLS and DNS
-                                    └─► database and app credentials
-OpenBao static unseal key  ──►  OpenBao data (separate from the above)
+sealed-secrets key (nf-lab)  ──►  SealedSecrets in git decrypt
+                                    ├─► Velero R2 credentials (cf-credentials) ──► OpenBao volume restore
+                                    ├─► cert-manager TSIG key + smallstep       ──► internal TLS (nf-lab issuer)
+                                    └─► deluge WireGuard config (manual app)
+OpenBao static unseal key  ──►  OpenBao data (restored by Velero or Raft snapshot)
+                                    └─► External Secrets (ClusterSecretStore "openbao")
+                                          ├─► Cloudflare / PowerDNS keys  ──► public TLS and DNS records
+                                          ├─► database credentials (mariadb, postgresql)
+                                          └─► app secrets (mail, media, iot, tools, torrent, ...)
 ```
 
-If the sealed-secrets private keys are lost, every SealedSecret in this
-repository must be recreated from source values and re-sealed, and Velero cannot
-reach the offsite backups until `cf-credentials` is re-created by hand.
+Most app secrets now come from OpenBao, so **OpenBao must be restored before
+most apps can start**. Only what OpenBao itself needs stays sealed: Velero's
+credentials (to restore OpenBao's volume), the TSIG key and smallstep (internal
+certificates), and a few manual-app secrets.
+
+If the sealed-secrets key is lost, Velero cannot reach the offsite backups until
+`cf-credentials` is re-created by hand, and so OpenBao cannot be restored from
+Velero (a Raft snapshot still works). If the OpenBao unseal key is lost, its
+data cannot be decrypted at all.
 
 ## Phase 0: Gather access and secret material
 
@@ -167,29 +176,21 @@ works with that.
 
 ## Phase 3: Install the CNI (clean build only)
 
-Argo CD cannot start without a pod network, so Calico has to be installed by
-hand once. Argo CD adopts it later through the `calico-operator` Application.
+Argo CD cannot start without a pod network, so Calico is applied once by
+`bootstrap.sh` (phase 5) with the same chart version and values Argo CD uses.
+Argo CD then adopts it through the `calico-operator` Application (sync wave -2).
 
-Install the same chart version Argo CD uses, with the repository's values:
+`bootstrap.sh` skips this when a Calico Installation already exists (restore
+path). To do it by hand instead, follow the Calico block in
+[`virt01/bootstrap.sh`](../../virt01/bootstrap.sh). It takes two passes,
+because the chart has no CRDs: the operator creates them when it starts.
 
-```bash
-helm repo add projectcalico https://docs.tigera.io/calico/charts
-helm install calico-operator projectcalico/tigera-operator \
-  --version v3.32.1 -n tigera-operator --create-namespace \
-  -f virt01/automated/operators/calico/values.yaml
-kubectl get tigerastatus -w     # wait until everything is Available
-kubectl get nodes               # node becomes Ready
-```
+## Phase 4: Restore the sealed-secrets key (clean build only)
 
-> Read finding **F3** in [review-findings.md](review-findings.md): today the
-> Argo CD Application does not use `virt01/automated/operators/calico/values.yaml`.
-> Until that is fixed, this manual install is the only place those values get
-> applied.
-
-## Phase 4: Restore the sealed-secrets keys (clean build only)
-
-Do this **before** Argo CD installs the sealed-secrets controller. Otherwise the
-controller generates a new key and nothing in git decrypts.
+This must happen **before** the sealed-secrets controller starts; otherwise it
+generates a new key and nothing in git decrypts. `bootstrap.sh` (phase 5) does
+it from `~/repositories/k8s-home-secrets/sealed-secrets/` (override with
+`SEALED_SECRETS_KEY_DIR`). By hand:
 
 ```bash
 KEYS=~/repositories/k8s-home-secrets/sealed-secrets
@@ -198,36 +199,30 @@ kubectl -n sealed-secrets create secret tls nf-lab \
   --cert="$KEYS/nf-lab.crt" --key="$KEYS/nf-lab.key"
 kubectl -n sealed-secrets label secret nf-lab \
   sealedsecrets.bitnami.com/sealed-secrets-key=active
-kubectl get secret -n sealed-secrets -l sealedsecrets.bitnami.com/sealed-secrets-key
 ```
 
-To export every active key from a running cluster (store the output **only** in
-`k8s-home-secrets` or offline):
-
-```bash
-kubectl get secret -n sealed-secrets \
-  -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-keys.backup.yaml
-```
-
-If the controller is already running when you add the keys, restart it:
-
-```bash
-kubectl -n sealed-secrets delete pod -l app.kubernetes.io/name=sealed-secrets
-```
+If the controller is already running when you add the key, restart it:
+`kubectl -n sealed-secrets delete pod -l app.kubernetes.io/name=sealed-secrets`.
 
 ## Phase 5: Bootstrap Argo CD
 
 ```bash
-cd virt01
-./bootstrap.sh
+virt01/bootstrap.sh
 ```
 
-The script must run from `virt01/` (it uses relative paths). It:
+Every step checks first and skips what exists, so it is safe to rerun. It:
 
-1. installs the Prometheus Operator CRDs (the Traefik chart refuses to render
-   without `monitoring.coreos.com/v1`),
-2. installs the Argo CD CRDs and labels them so Helm can adopt them,
-3. Helm-installs `virt01/argocd` as release `argocd` in namespace `argocd`.
+1. applies Calico when there is none (phase 3),
+2. restores the sealed-secrets key when it is missing (phase 4); it stops if the
+   key files are not found,
+3. installs the Prometheus Operator CRDs, pinned to the version
+   kube-prometheus-stack uses (Traefik and Argo CD render ServiceMonitors),
+4. Helm-installs `virt01/argocd` as release `argocd` in namespace `argocd`. The
+   chart installs the Argo CD CRDs; existing ones (restore path) are labelled
+   so Helm adopts them.
+
+When `updatecli` bumps the Calico or kube-prometheus-stack versions, update
+`CALICO_VERSION` and `PROM_OPERATOR_VERSION` at the top of the script.
 
 The `argocd` chart creates the `appsconfigurator` Application. That Application
 deploys `virt01/appsConfigurator/templates/`, which in turn creates one
@@ -242,16 +237,17 @@ Sync waves in `virt01/appsConfigurator/templates/` set the order:
 
 | Wave | What |
 |---|---|
+| -2 | `calico-operator` |
 | -1 | `sealed-secrets` |
-| 0 | `external-secrets`, plus `mariadb-operator` and `calico-operator` (no wave set) |
+| 0 | `external-secrets`, `mariadb-operator`, `cnpg-operator` |
 | 1 | `cert-manager`; ApplicationSets `csi`, `databases`, `iot`, `mail`, `media`, `tools`, `torrent`; `velero` |
-| 2 | other operators (`gpu-operator`, `cnpg-operator`, `multus`, `traefik`, `metallb`, `external-dns-*`, `adguard-dns-sync`, `reloader`, `smallstep`, `silence-operator`); ApplicationSets `ai`, `camera` |
+| 2 | other operators (`gpu-operator`, `multus`, `traefik`, `metallb`, `external-dns-*`, `adguard-dns-sync`, `reloader`, `smallstep`, `silence-operator`); ApplicationSets `ai`, `camera` |
 | 3 | `monitoring` ApplicationSet |
-| 4 | `minecraft` ApplicationSet (matches nothing; see F8) |
 
 Waves only order the first apply. Apps that start before their dependency
-(for example an app whose Ingress needs `cert-manager`) retry for up to about
-10 minutes and then stay degraded until you sync them again.
+retry for up to about 10 minutes and then stay degraded until you sync them
+again. On a clean build, every app whose secret comes from OpenBao waits for
+phase 7.
 
 ## Phase 6: Verify the platform
 
@@ -260,26 +256,41 @@ kubectl get applications -n argocd \
   -o custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status
 ```
 
-On 2026-12-08 there were **57 Applications, all Synced and Healthy**. Fix any
-app that is not before you continue. Then check:
+After a **restore**, every Application should be Synced and Healthy (57 on
+2026-12-08). On a **clean build**, apps that use ExternalSecrets stay degraded
+until OpenBao is back (phase 7); everything else should be healthy. Then check:
 
 ```bash
 kubectl get tigerastatus                              # all Available
 kubectl get ipaddresspools -n metallb-system
-kubectl get clusterissuer                             # nf-lab and letsencrypt-production Ready
-kubectl get certificate -A | grep -v True             # should list nothing
+kubectl get clusterissuer                             # nf-lab Ready (letsencrypt-production needs OpenBao)
 kubectl get backupstoragelocation -n velero           # default: Available
-kubectl get pods -A | grep -vE 'Running|Completed'    # should list nothing
+kubectl get clustersecretstore openbao                # Valid once OpenBao is up
+kubectl get pods -A | grep -vE 'Running|Completed'
 ```
 
 Open `https://argo.k3s.nf.lab` and log in as `admin`. The password is stored as
 a bcrypt hash in `virt01/argocd/values.yaml`.
 **TODO(owner):** where the plaintext of that password is kept.
 
-## Phase 7: Restore application data (clean build only)
+## Phase 7: Restore OpenBao, then application data (clean build only)
 
-Velero runs 50 schedules (daily local, weekly to R2). The list is in
-`virt01/automated/velero/templates/`. To restore one app:
+**First, OpenBao.** Follow "Restore onto a new Kubernetes cluster" in
+[`virt01/manual/tools/openbao/readme.md`](../../virt01/manual/tools/openbao/readme.md):
+restore the `data-openbao-0` volume with Velero (or use a Raft snapshot), create
+the `openbao-static-seal` and `openbao-bootstrap` Secrets, then Helm-install
+the chart. Then redo step 1 of
+[`virt01/automated/operators/external-secrets/readme.md`](../../virt01/automated/operators/external-secrets/readme.md)
+if the restored data lacks the Kubernetes auth setup. Check:
+
+```bash
+kubectl get clustersecretstore openbao        # Valid, Ready True
+kubectl get externalsecrets -A | grep -v SecretSynced   # should list nothing
+```
+
+**Then application data.** Velero runs 46 schedules (daily local, weekly to R2);
+the list is in [`virt01/automated/velero/readme.md`](../../virt01/automated/velero/readme.md).
+To restore one app:
 
 1. Pause Argo CD so it does not fight the restore:
    `kubectl scale deploy,sts -n argocd --all --replicas=0`
@@ -289,11 +300,9 @@ Velero runs 50 schedules (daily local, weekly to R2). The list is in
 4. Scale Argo CD back: rerun `helm upgrade` from phase 5, or scale the
    deployments and statefulsets back to 1.
 
-OpenBao has its own procedure (Raft snapshot first, Velero second): follow
-[`virt01/manual/tools/openbao/readme.md`](../../virt01/manual/tools/openbao/readme.md).
-
-**TODO(owner):** decide the restore order. Databases (`databases` namespace)
-should come back before the apps that use them.
+Suggested order (**TODO(owner):** confirm): OpenBao → `databases` (postgresql,
+influxdb, valkey) → `smallstep` → `mail` → `iot` → `tools` → `media` →
+`torrent` → `camera`.
 
 ## Phase 8: Deploy the manual apps
 

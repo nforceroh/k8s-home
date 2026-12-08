@@ -3,3 +3,6 @@ Chart.lock
 ArgoCD-Talos/
 secretsRaw/
 k8s-home-secrets/
+# Python bytecode
+__pycache__/
+*.pyc
