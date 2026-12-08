@@ -94,8 +94,8 @@ stays for what has to exist before OpenBao is running.
   - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
   - [x] Restarted with the OpenBao Secret; all 8 cameras streaming and
         recording (2026-12-08)
-  - [ ] Optional: move the Kitchen ONVIF password (`values.yaml`, around
-        line 473) into the Secret
+  - [x] Kitchen ONVIF password stays in `values.yaml`: Frigate does not
+        substitute environment variables in `onvif` settings (accepted risk, F1)
   - [ ] Decide how Frigate restarts on secret changes: the chart sets only pod
         annotations, and Reloader needs one on the Deployment
 - [ ] Workstation: Arr MCP and the media blocking-rules script read
@@ -125,8 +125,11 @@ stays for what has to exist before OpenBao is running.
 
 - [ ] Upgrade the live Argo CD from chart 1.0.19 to 1.0.24, or make it manage
       itself (F6)
-- [ ] Remove the stale `pod-gateway` Helm release record; human review needed,
-      since it deletes cluster state (F10)
+- [ ] Remove Helm's stale history for `pod-gateway` (F10). Argo CD manages the
+      app; Helm still lists it from manual installs on 2026-08-18, so a
+      `helm uninstall` would delete the real app. Delete only Helm's 7 history
+      Secrets (pods are not touched), never `helm uninstall`:
+      `kubectl delete secret -n torrent -l owner=helm,name=pod-gateway`
 - [x] Delete `appsConfigurator-minecraft.yaml` (F8) (checklist-pass-1); then delete the ApplicationSet by hand (`appsconfigurator` does not prune)
 - [x] Delete or correct `appsConfigurator/values.yaml` and `globalValues.yaml` (F8) (checklist-pass-1): deleted, unused
 - [x] Remove the duplicate `syncPolicy` in `appsConfigurator-velero.yaml` (F8) (checklist-pass-1)
