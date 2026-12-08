@@ -165,8 +165,11 @@ If Argo shows an ExternalSecret permanently `OutOfSync` (the API server fills in
   stay in place and keep working; ESO just stops refreshing them (the store shows not Ready).
 - **Do not migrate these into OpenBao:** the secrets OpenBao needs in order to start or be restored
   (`openbao-static-seal`, `openbao-bootstrap`, Velero's `cf-credentials`, the Sealed Secrets key). They stay
-  as Sealed Secrets or manual Secrets, as do cert-manager's `tsig` (it issues OpenBao's ingress certificate)
-  and the smallstep CA. external-dns (`cf-api-key`, `pdns-api-key`) was moved to OpenBao on 2026-12-08: if
+  as Sealed Secrets or manual Secrets, as do cert-manager's `tsig` (ClusterIssuer `nf-lab`, which issues OpenBao's
+  ingress certificate) and the smallstep CA. cert-manager's `cloudflare-api-token` (ClusterIssuer
+  `letsencrypt-production`, external domain) is in OpenBao: if OpenBao is down, only external renewals
+  wait (Let's Encrypt renews 30 days ahead); on a rebuild, external certificates are issued once OpenBao
+  is restored. external-dns (`cf-api-key`, `pdns-api-key`) was moved to OpenBao on 2026-12-08: if
   OpenBao is down, existing DNS records stay; only new record changes wait. On a rebuild, reach OpenBao with
   `kubectl -n tools port-forward svc/openbao 8200` if `openbao.nf.lab` does not resolve yet.
 - **Traffic inside the cluster is plain HTTP.** The store uses `http://openbao.tools.svc.cluster.local:8200`,

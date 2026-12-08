@@ -7,8 +7,11 @@ a secondary or recursor. Review the target server, zone, and current
 configuration before running a snippet.
 
 The Kubernetes resources for `ns2` are maintained separately in this
-directory. The configuration mounted by the Deployment is stored in
-`powerdns-ns2-config-sealed.yaml`.
+directory. The configuration mounted by the Deployment (`pdns.conf`, Secret
+`pdns-ns2-config`) comes from OpenBao `secret/tools/pdns-ns2` through
+`pdns-ns2-config-externalsecret.yaml`. Edit it in the private `k8s-home-secrets`
+repository (`openbao/secret/tools/pdns-ns2.files/pdns.conf`), then run its
+`scripts/bao-push`.
 
 ## Zone list
 

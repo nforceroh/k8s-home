@@ -8,7 +8,7 @@ labels:
       app: pdns-ns2
 
 resources:
-  - pdns-ns2-config-sealed.yaml
+  - pdns-ns2-config-externalsecret.yaml
   - deployment.yaml
   - serviceaccount.yaml
   - services.yaml
