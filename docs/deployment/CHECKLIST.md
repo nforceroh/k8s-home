@@ -113,9 +113,9 @@ stays for what has to exist before OpenBao is running.
       then delete the SealedSecret ([manual-apps.md](manual-apps.md)):
   - [x] `mail/relayer-secrets` (before dovecot): values matched; SealedSecret
         deleted 2026-12-08, ExternalSecret synced. Pods restart on their next rollout
-  - [ ] `mail/dovecot-secrets`
-  - [ ] `mail/mailgallows-secrets`
-  - [ ] `torrent/slskd-config`
+  - [x] `mail/dovecot-secrets` (2026-12-08)
+  - [x] `mail/mailgallows-secrets` (2026-12-08)
+  - [x] `torrent/slskd-config` (2026-12-08)
   - [ ] `databases/pgadmin-auth`: `helm upgrade` the `pgadmin` release (review
         `helm diff` first: it also changes the Deployment and Ingress)
 - [x] Update `AGENTS.md` and the runbook secret workflow when done (checklist-pass-1)
