@@ -4,6 +4,18 @@ Last updated: 2026-12-08. A snapshot of where the documentation and cleanup
 work stands, so it can be picked up from another machine. The full tracked list
 is [CHECKLIST.md](CHECKLIST.md); this file says what is in flight.
 
+## Resume on another machine
+
+```bash
+cd ~/repositories/k8s-home
+git fetch origin
+git checkout openbao-argocd && git pull   # all work so far, includes argocd-upgrade-doc
+```
+
+Then start with **Next: merge `openbao-argocd`** below. Nothing is running in the
+background, and every change is committed and pushed. The live cluster changes
+made so far are the Calico fix (F14) and the pgadmin `Recreate` upgrade.
+
 ## Branches
 
 | Branch | State | Contents |
