@@ -125,7 +125,7 @@ stays for what has to exist before OpenBao is running.
 
 - [ ] Upgrade the live Argo CD from chart 1.0.19 to 1.0.24, or make it manage
       itself (F6)
-- [ ] Remove Helm's stale history for `pod-gateway` (F10). Argo CD manages the
+- [x] Remove Helm's stale history for `pod-gateway` (F10; done 2026-12-08, app unaffected). Argo CD manages the
       app; Helm still lists it from manual installs on 2026-08-18, so a
       `helm uninstall` would delete the real app. Delete only Helm's 7 history
       Secrets (pods are not touched), never `helm uninstall`:
