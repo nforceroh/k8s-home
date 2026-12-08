@@ -23,21 +23,19 @@ included as a Git submodule pinned to upstream commit
 2. Install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) and
    ensure it is available on `PATH`. The launcher also checks the existing
    `~/.local/share/k8s-home/uv/bin/uv` and `~/.local/bin/uv` locations.
-3. Create the private env file used by `.vscode/mcp.json`. In the current
-   workspace layout it lives in the sibling `k8s-home-secrets` repository. Add
-   this computer's service URLs and API keys, and set `MCP_ENABLED_TOOLS` to the
-   approved tool allowlist. Do not leave example values in place:
+3. Log in to OpenBao. The launcher reads every setting and API key from
+   `secret/workstation/arr-mcp` with your own token, so nothing is stored in a
+   file on this computer:
 
    ```bash
-   mkdir -p ../k8s-home-secrets/mcp
-   if [ ! -e ../k8s-home-secrets/mcp/arr-mcp.env ]; then
-     install -m 600 mcp/.env.example ../k8s-home-secrets/mcp/arr-mcp.env
-   fi
+   export BAO_ADDR=https://openbao.nf.lab
+   bao login -method=userpass username=admin
    ```
 
-   Edit `../k8s-home-secrets/mcp/arr-mcp.env` locally. To carry an existing
-   setup to another computer, transfer it through a secure channel; it contains
-   API credentials and must never be committed to this repository.
+   The token is saved in `~/.vault-token`. When it expires, the server fails to
+   start and its output says to log in again. A variable already set in the
+   environment wins over OpenBao, so one computer can override a single value
+   (for example `SSL_CERT_FILE`).
 4. Open the repository in VS Code and enable the `arr-mcp` server when prompted.
    The workspace configuration launches it over stdio and disables telemetry.
 
@@ -47,11 +45,42 @@ configuration and Seerr user or request data may contain sensitive information.
 Keep VS Code tool approvals enabled, review writes carefully, and do not select
 **Always Allow**.
 
+### Change a setting or rotate a key
+
+The keys are listed in [`.env.example`](.env.example). Update one value
+without touching the others, then restart the server in VS Code:
+
+```bash
+bao kv patch -mount=secret workstation/arr-mcp RADARR_TOKEN=-   # reads the value from stdin
+```
+
+To load a complete env file (first setup, or a new computer moving off a file),
+run this from the repository root:
+
+```bash
+jq -Rn -f mcp/env-to-json.jq /path/to/arr-mcp.env \
+  | bao kv put -mount=secret workstation/arr-mcp -
+bao kv get -mount=secret -format=json workstation/arr-mcp | jq '.data.data | keys'
+```
+
+Then delete the env file.
+
+### Other scripts that need the same keys
+
+[`bao-env.sh`](bao-env.sh) runs any command with an OpenBao secret in its
+environment. For example, the media blocking-rules script:
+
+```bash
+mcp/bao-env.sh workstation/arr-mcp -- \
+  python3 virt01/manual/media/scripts/configure_blocking_releases.py
+```
+
 ### Adding another MCP server
 
 Keep its server-specific launcher, pinned source/dependency reference, and
 non-secret setup notes under `mcp/<server>/`. Add its stdio entry to
-`.vscode/mcp.json` with paths rooted at `${workspaceFolder}`; put credentials in
-an ignored local env file and add only a placeholder template to the repository.
+`.vscode/mcp.json` with paths rooted at `${workspaceFolder}`; keep its
+credentials in OpenBao under `secret/workstation/<server>` and start it through
+`bao-env.sh`. Add only a placeholder template to the repository.
 Do not commit secrets, local virtual environments, or unpinned third-party
 source.

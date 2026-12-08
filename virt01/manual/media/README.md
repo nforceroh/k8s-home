@@ -8,22 +8,24 @@ manifests. Recreate the rules after a fresh app configuration with
 ## Recreate Sonarr and Radarr blocking rules
 
 The script uses the Sonarr and Radarr API URLs and tokens from environment
-variables or a private `KEY=VALUE` env file. It also reads `SSL_CERT_FILE` when
-provided; TLS certificate verification remains enabled.
+variables or a private `KEY=VALUE` env file. They are kept in OpenBao at
+`secret/workstation/arr-mcp`, shared with the Arr MCP server, and
+`mcp/bao-env.sh` puts them in the environment (log in with `bao login` first;
+see `mcp/README.md`). It also reads `SSL_CERT_FILE` when provided; TLS
+certificate verification remains enabled.
 
 Run a read-only preview first:
 
 ```bash
-python3 virt01/manual/media/scripts/configure_blocking_releases.py \
-  --env-file "$HOME/gitdev/k8s-home-secrets/mcp/arr-mcp.env"
+mcp/bao-env.sh workstation/arr-mcp -- \
+  python3 virt01/manual/media/scripts/configure_blocking_releases.py
 ```
 
 Apply the configuration:
 
 ```bash
-python3 virt01/manual/media/scripts/configure_blocking_releases.py \
-  --env-file "$HOME/gitdev/k8s-home-secrets/mcp/arr-mcp.env" \
-  --apply
+mcp/bao-env.sh workstation/arr-mcp -- \
+  python3 virt01/manual/media/scripts/configure_blocking_releases.py --apply
 ```
 
 The script can be limited to one application with `--app sonarr` or

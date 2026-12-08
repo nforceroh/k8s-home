@@ -27,7 +27,7 @@ repository plus `k8s-home-secrets` alone.
 
 - [x] Rotate the TMDB, Radarr and Sonarr API keys (F1)
 - [ ] Update the new Radarr and Sonarr keys in Subarr (through OpenBao, section 4),
-      `k8s-home-secrets/mcp/arr-mcp.env`, and the Prowlarr, Seerr and Bazarr settings
+      Arr MCP (through OpenBao, section 4), and the Prowlarr, Seerr and Bazarr settings
 - [ ] Delete `virt01/manual/torrent/testing/elsewherr/maps/config.yaml` (F1)
 - [ ] Change the Argo CD admin password; record where the plaintext is kept (F1)
 - [x] Delete `ref/talos/` (F1)
@@ -85,9 +85,23 @@ stays for what has to exist before OpenBao is running.
       setup in `virt01/automated/operators/external-secrets/readme.md`
 - [ ] First app: `media/subarr` (`subarr-config`), done together with the
       Radarr and Sonarr key rotation
-  - [ ] Keys written to `secret/media/subarr`
-  - [ ] ExternalSecret synced; Secret owned by the ExternalSecret
+  - [x] Keys written to `secret/media/subarr`
+  - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
   - [ ] `k8s-home-secrets/subarr/` removed
+- [ ] `camera/frigate` (`frigate-config`)
+  - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
+  - [x] Restarted with the OpenBao Secret; all 8 cameras streaming and
+        recording (2026-12-08)
+  - [ ] Optional: move the Kitchen ONVIF password (`values.yaml`, around
+        line 473) into the Secret
+  - [ ] Decide how Frigate restarts on secret changes: the chart sets only pod
+        annotations, and Reloader needs one on the Deployment
+- [ ] Workstation: Arr MCP and the media blocking-rules script read
+      `secret/workstation/arr-mcp` through `mcp/bao-env.sh`
+  - [x] Env file loaded into OpenBao with the new Radarr and Sonarr keys
+  - [x] Blocking-rules preview runs against Sonarr and Radarr with the new keys
+  - [ ] Arr MCP starts in VS Code
+  - [ ] `k8s-home-secrets/misc/mcp/arr-mcp.env` removed
 - [ ] Document the order: sealed-secrets → OpenBao → ESO store → apps
 - [ ] Consider moving OpenBao from `manual/` to `automated/`, since many apps
       would then depend on it

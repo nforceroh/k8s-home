@@ -20,4 +20,7 @@ else
   exit 1
 fi
 
-exec "${uv_bin}" run --locked --project "${project_dir}" arr-mcp
+# Settings and API keys come from OpenBao (secret/workstation/arr-mcp) using your
+# own `bao login`; nothing is read from a file. See mcp/README.md.
+exec "${mcp_dir}/bao-env.sh" "${ARR_MCP_BAO_PATH:-workstation/arr-mcp}" -- \
+  "${uv_bin}" run --locked --project "${project_dir}" arr-mcp
