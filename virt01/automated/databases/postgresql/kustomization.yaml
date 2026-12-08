@@ -8,8 +8,8 @@ labels:
 namespace: databases
 
 resources:
-  - pg-db-app-sealed.yaml
-  - pg-db-superuser-sealed.yaml
+  - pg-db-app-externalsecret.yaml
+  - pg-db-superuser-externalsecret.yaml
   - cluster.yaml
 #   - backup-schedule.yaml
 

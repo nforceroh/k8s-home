@@ -8,7 +8,7 @@ labels:
       app: relayer
 
 resources:
-  - relayer-secrets-sealed.yaml
+  - relayer-secrets-externalsecret.yaml
   - deployment.yaml
   - service.yaml
   - serviceaccount.yaml

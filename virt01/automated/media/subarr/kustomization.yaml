@@ -8,7 +8,7 @@ labels:
 namespace: media
 
 resources:
-  - subarr-config-sealed.yaml
+  - externalsecret.yaml
   - deployment.yaml
   - pvc.yaml
   - service.yaml

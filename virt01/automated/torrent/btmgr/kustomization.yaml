@@ -8,7 +8,7 @@ labels:
 namespace: torrent
 
 resources:
-  - btmgr-env-sealed.yaml
+  - btmgr-env-externalsecret.yaml
   - cronjob.yaml
   - pvc.yaml
   - serviceaccount.yaml

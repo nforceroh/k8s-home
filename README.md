@@ -1,5 +1,8 @@
 # k8s-home
 
+**Rebuilding the lab?** Start with the runbook in
+[`docs/deployment/`](docs/deployment/README.md).
+
 ## Freeze a Helm chart dependency
 
 Add the dependency name to `EXCLUDED_CHARTS` in `updatecli/chart_bumper.py`. The chart bumper skips excluded dependencies in both diff and apply mode, leaving the current `version` unchanged. Remove the name from the list to resume automatic bumps.

@@ -13,5 +13,5 @@ resources:
   - serviceaccount.yaml
   - ingress.yaml
   - configmap.yaml
-  - vimbadmin-secrets-sealed.yaml
+  - vimbadmin-secrets-externalsecret.yaml
 

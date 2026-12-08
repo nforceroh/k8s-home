@@ -8,9 +8,9 @@ labels:
 namespace: databases
 
 resources:
-  - r2-backup-secret-sealed.yaml
+  - r2-backup-secret-externalsecret.yaml
   - r2-backup-schedule.yaml
-  - mariadb-auth-sealed.yaml
+  - mariadb-auth-externalsecret.yaml
   - database.yaml
 
 generatorOptions:

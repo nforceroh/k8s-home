@@ -15,7 +15,7 @@ resources:
   - secrets.yaml
   - DNSEndpoint.yaml
 #   - backup-schedule.yaml
-  - dovecot-secrets-sealed.yaml
+  - dovecot-secrets-externalsecret.yaml
 
 configMapGenerator:
   - name: dovecot-env

@@ -8,7 +8,7 @@ labels:
       app: mailgallows
 
 resources:
-  - mailgallows-secrets-sealed.yaml
+  - mailgallows-secrets-externalsecret.yaml
   - deployment.yaml
   - service.yaml
   - serviceaccount.yaml

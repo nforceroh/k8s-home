@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: external-dns
 
 resources:
-  - adguard-dns-sync-env-sealed.yaml
+  - adguard-dns-sync-env-externalsecret.yaml
   - deployment.yaml
   - rbac.yaml
 

@@ -8,7 +8,7 @@ labels:
       app: pdns-admin
 
 resources:
-  - pdns-admin-config-sealed.yaml
+  - pdns-admin-config-externalsecret.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml

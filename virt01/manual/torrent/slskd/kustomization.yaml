@@ -8,7 +8,7 @@ labels:
 namespace: torrent
 
 resources:
-  - slskd-config-sealed.yaml
+  - slskd-config-externalsecret.yaml
   - deployment.yaml
   - service.yaml
   - serviceaccount.yaml

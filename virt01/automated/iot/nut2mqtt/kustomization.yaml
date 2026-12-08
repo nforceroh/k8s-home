@@ -8,6 +8,6 @@ labels:
       app: nut2mqtt
 
 resources:
-  - nut2mqtt-config-sealed.yaml
+  - nut2mqtt-config-externalsecret.yaml
   - deployment.yaml
   - serviceaccount.yaml

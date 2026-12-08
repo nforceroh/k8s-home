@@ -13,7 +13,7 @@ resources:
   - serviceaccount.yaml
   - certificate.yaml
 #   - backup-schedule.yaml
-  - postfix-secrets-sealed.yaml
+  - postfix-secrets-externalsecret.yaml
 
 configMapGenerator:
 - name: postfix-dhparam

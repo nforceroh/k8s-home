@@ -9,5 +9,5 @@ labels:
 
 resources:
   - deployment.yaml
-  - idrac-fans-env-sealed.yaml
+  - idrac-fans-env-externalsecret.yaml
   
