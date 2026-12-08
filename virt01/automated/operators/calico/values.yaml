@@ -24,7 +24,8 @@ installation:
         nodeSelector: all()
 
 # NOTE: the tigera-operator chart does not read calicoNode.env; this block has no
-# effect. Live calico-node runs with IP6=none and FELIX_IPV6SUPPORT=false.
+# effect. IPv6 is enabled by nodeAddressAutodetectionV6 above (live since 2026-12-08,
+# when the Degraded Installation was fixed; see docs/deployment/review-findings.md F14).
 calicoNode:
   env:
     IP6: "autodetect"

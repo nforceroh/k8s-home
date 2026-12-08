@@ -36,8 +36,8 @@ After the merge:
 - **Leftovers cleanup.** The commands are in CHECKLIST section 5 (prometheus-operator
   ClusterRole, ClusterRoleBinding and ServiceAccount, the `ai/audiomuse-ai-config`
   SealedSecret and the `minecraft` ApplicationSet).
-- **Calico Degraded since 2026-09-06** (F14 in [review-findings.md](review-findings.md)).
-  The fix is a one-line patch, but it will probably roll `calico-node`. Pick a window.
+- **Calico.** The Degraded status is fixed (2026-12-08, F14), and IPv6 is now on for new
+  pods. Argo CD still shows Installation/default OutOfSync. Check the diff in the UI.
 - **pgadmin.** Helm marks revision 4 as failed although the rollout succeeded.
   Re-run the `helm upgrade` from its readme to mark it deployed.
 - **Seerr backup.** Confirm a backup now contains `media/seerr-pvc` (command in CHECKLIST section 5).
@@ -49,6 +49,7 @@ After the merge:
 - The stopped manual apps, the AI agents and the aurral/lidarr Velero schedules
   stay as they are.
 - OpenBao is managed by Argo CD. The PVC is deleted by hand only.
+- Calico fixed live (F14). The operator rolled `calico-node`, and IPv6 is now enabled.
 - Frigate's ONVIF password stays in values, because Frigate cannot read it from a
   variable.
 

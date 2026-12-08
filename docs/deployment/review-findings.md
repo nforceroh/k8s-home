@@ -203,7 +203,7 @@ The Seerr Velero schedules targeted namespace `torrent`, but Seerr runs in
 `media`. Every backup completed with a single item and no data. The schedules
 now target `media` (`media-seerr-schedule.yaml`).
 
-### F14. Calico reports Degraded (found 2026-12-08)
+### F14. Calico reported Degraded (found and fixed 2026-12-08)
 
 `kubectl get tigerastatus calico` has been Degraded since 2026-09-06: "no more
 than one node address autodetection method can be specified per-family". The live
@@ -211,16 +211,24 @@ Installation has `nodeAddressAutodetectionV4: {firstFound: true, interface: eno1
 Networking works, but the operator stops reconciling, and the `calico-operator`
 Application shows `Installation/default` OutOfSync.
 
-Possible fix (server dry run passes; not applied):
+Cause: the operator owned `firstFound` (it defaults it when V4 autodetection is
+empty, before the July `kubectl patch` set `interface`). Git never set it.
+Fixed 2026-12-08 with:
 
 ```bash
 kubectl patch installation default --type=json \
   -p '[{"op":"remove","path":"/spec/calicoNetwork/nodeAddressAutodetectionV4/firstFound"}]'
 ```
 
-Once it is no longer Degraded the operator will probably roll `calico-node` and may
-enable IPv6 (live `IP6=none`). Pick a maintenance window. [VERIFY] whether the
-operator re-adds `firstFound` from the chart values.
+Result: the operator rolled `calico-node` (under a minute, node stayed Ready) and
+applied the pending config. It now runs with `IP_AUTODETECTION_METHOD=interface=eno1.1000`,
+`IP6=autodetect`, `IP6_AUTODETECTION_METHOD=interface=eno1.1000` and
+`FELIX_IPV6SUPPORT=true` (the node has a global IPv6 on `eno1.1000`). The operator did
+not re-add `firstFound`. Existing pods get IPv6 addresses from `fd00:244::/64` only
+when they restart.
+
+Still open: Argo CD keeps reporting Installation/default OutOfSync (Healthy);
+the drifting field is not identified yet.
 
 ## Suggested order of work
 

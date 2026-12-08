@@ -163,5 +163,7 @@ stays for what has to exist before OpenBao is running.
       kubectl delete sealedsecret audiomuse-ai-config -n ai   # deprecated app
       kubectl delete applicationset minecraft -n argocd       # appsconfigurator does not prune
       ```
-- [ ] Calico is Degraded since 2026-09-06 (F14). Pick a window, then remove the
-      extra `firstFound` from the Installation (see F14)
+- [x] Calico was Degraded since 2026-09-06 (F14): fixed 2026-12-08 by removing the
+      operator-defaulted `firstFound`; `tigerastatus calico` Available, IPv6 now enabled
+- [ ] Argo CD still reports `calico-operator` Installation/default OutOfSync (Healthy);
+      find the drifting field in the Argo CD UI diff (F14)
