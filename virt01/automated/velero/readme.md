@@ -10,34 +10,38 @@ Each file contains two `Schedule` resources:
 - **Daily local** - 7-day retention (168h), runs daily at staggered times
 - **Weekly offsite** - 30-day retention (720h), runs weekly (Wednesday) with `snapshotMoveData: true` for offsite copy
 
-## Current Schedules (24 apps, 48 schedules)
+## Current Schedules (23 apps, 46 schedules)
 
-| Namespace | App | Daily (Local) | Weekly (Offsite) |
-|-----------|-----|---------------|------------------|
-| camera | frigate-config | 06:35 UTC | Wed 04:35 UTC |
-| camera | scrypted | 06:40 UTC | Wed 06:40 UTC |
-| databases | influxdb | 01:00 UTC | Wed 01:00 UTC |
-| databases | postgresql | 01:20 UTC | Wed 01:20 UTC |
-| databases | redis | 06:00 UTC | Wed 06:00 UTC |
-| iot | mosquitto | 02:10 UTC | Wed 02:10 UTC |
-| iot | nodered | 02:20 UTC | Wed 02:20 UTC |
-| mail | dovecot | 03:00 UTC | Wed 03:00 UTC |
-| mail | postfix | 03:15 UTC | Wed 03:15 UTC |
-| mail | rspamd | 03:30 UTC | Wed 03:30 UTC |
-| mail | snappymail | 03:40 UTC | Wed 03:40 UTC |
-| media | aurral | 06:35 UTC | Wed 06:35 UTC |
-| media | bazarr | 06:00 UTC | Wed 06:00 UTC |
-| media | emby | 06:15 UTC | Wed 06:15 UTC |
-| media | lidarr | 06:35 UTC | Wed 06:35 UTC |
-| media | radarr | 06:50 UTC | Wed 06:50 UTC |
-| media | sonarr | 07:00 UTC | Wed 07:00 UTC |
-| smallstep | smallstep | 05:00 UTC | Wed 05:00 UTC |
-| tools | kms | 05:00 UTC | Wed 05:00 UTC |
-| tools | lubelog | 05:10 UTC | Wed 05:10 UTC |
-| tools | openbao | 05:30 ET | Wed 05:30 ET |
-| torrent | deluge | 06:10 UTC | Wed 06:10 UTC |
-| torrent | prowlarr | 06:40 UTC | Wed 06:40 UTC |
-| torrent | seerr | 06:30 UTC | Wed 04:30 UTC |
+Times are US Eastern (`CRON_TZ=America/New_York`). Daily backups are kept 7 days
+(`168h`); weekly offsite copies 30 days (`720h`). Generated from
+`templates/` on 2026-12-08; regenerate when you add or remove a schedule.
+Helm renders every subfolder of `templates/`, including `templates/deprecated/`.
+
+| Namespace | Selector | Daily (local) | Weekly (offsite) |
+|---|---|---|---|
+| camera | `app.kubernetes.io/instance=frigate` | 06:35 | Wed 04:35 |
+| databases | `app=influxdb` | 01:00 | Wed 01:00 |
+| databases | `app=postgresql` | 01:20 | Wed 01:20 |
+| databases | `app.kubernetes.io/instance=valkey` | 06:00 | Wed 06:00 |
+| iot | `app=mosquitto` | 02:10 | Wed 02:10 |
+| iot | `app=nodered` | 02:20 | Wed 02:20 |
+| mail | `app=dovecot` | 03:00 | Wed 03:00 |
+| mail | `app=postfix` | 03:15 | Wed 03:15 |
+| mail | `app=rspamd` | 03:30 | Wed 03:30 |
+| mail | `app=snappymail` | 03:40 | Wed 03:40 |
+| media | `app=aurral` | 06:35 | Wed 06:35 |
+| media | `app=bazarr` | 06:00 | Wed 06:00 |
+| media | `app=emby` | 06:15 | Wed 06:15 |
+| media | `app=radarr` | 06:50 | Wed 06:50 |
+| media | `app.kubernetes.io/instance=seerr` | 06:30 | Wed 04:30 |
+| media | `app=sonarr` | 07:00 | Wed 07:00 |
+| smallstep | `app.kubernetes.io/instance=smallstep` | 05:00 | Wed 05:00 |
+| tools | `app=kms` | 05:00 | Wed 05:00 |
+| tools | `app=lubelog` | 05:10 | Wed 05:10 |
+| tools | `app.kubernetes.io/name=openbao` | 05:30 | Wed 05:30 |
+| torrent | `app=deluge` | 06:10 | Wed 06:10 |
+| torrent | `app=prowlarr` | 06:40 | Wed 06:40 |
+| media | `app=lidarr` (in `templates/deprecated/`, still rendered) | 06:35 | Wed 06:35 |
 
 ## Managing Schedules
 
