@@ -1,6 +1,10 @@
 # https://github.com/bitnami/charts/blob/main/bitnami/phpmyadmin/values.yaml
 
 pgadmin4:
+  # The ZFS volume is ReadWriteOnce: stop the old pod before starting the new one,
+  # otherwise a rolling update deadlocks on the volume mount.
+  strategy:
+    type: Recreate
   image:
     tag: "9"
 
