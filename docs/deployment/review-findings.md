@@ -203,6 +203,25 @@ The Seerr Velero schedules targeted namespace `torrent`, but Seerr runs in
 `media`. Every backup completed with a single item and no data. The schedules
 now target `media` (`media-seerr-schedule.yaml`).
 
+### F14. Calico reports Degraded (found 2026-12-08)
+
+`kubectl get tigerastatus calico` has been Degraded since 2026-09-06: "no more
+than one node address autodetection method can be specified per-family". The live
+Installation has `nodeAddressAutodetectionV4: {firstFound: true, interface: eno1.1000}`.
+Networking works, but the operator stops reconciling, and the `calico-operator`
+Application shows `Installation/default` OutOfSync.
+
+Possible fix (server dry run passes; not applied):
+
+```bash
+kubectl patch installation default --type=json \
+  -p '[{"op":"remove","path":"/spec/calicoNetwork/nodeAddressAutodetectionV4/firstFound"}]'
+```
+
+Once it is no longer Degraded the operator will probably roll `calico-node` and may
+enable IPv6 (live `IP6=none`). Pick a maintenance window. [VERIFY] whether the
+operator re-adds `firstFound` from the chart values.
+
 ## Suggested order of work
 
 1. F1 (rotate credentials) and F2 (back up the sealed-secrets keys). Both are

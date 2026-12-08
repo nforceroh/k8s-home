@@ -10,7 +10,7 @@
 clusterSecretStore:
   enabled: true
   name: openbao
-  # In-cluster Service of the manual OpenBao deployment (virt01/manual/tools/openbao).
+  # In-cluster Service of the OpenBao deployment (virt01/automated/openbao).
   server: http://openbao.tools.svc.cluster.local:8200
   # KV v2 mount that holds the secrets; layout inside it: <namespace>/<appname>
   mountPath: secret

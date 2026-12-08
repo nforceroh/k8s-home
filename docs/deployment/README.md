@@ -30,7 +30,7 @@ phases in order: each one depends on the one before it.
 - **Networking:** Calico (VXLAN, BGP off), MetalLB L2, Traefik ingress, Multus.
 - **GitOps:** Argo CD deploys everything under `virt01/automated/`. Apps under
   `virt01/manual/` are applied by hand.
-- **Secrets:** OpenBao (`virt01/manual/tools/openbao/`), read by the External
+- **Secrets:** OpenBao (`virt01/automated/openbao/`, Argo CD Application `openbao`), read by the External
   Secrets Operator through the `openbao` ClusterSecretStore. Paths follow
   `secret/<namespace>/<app>`. Bitnami Sealed Secrets remains for what has to
   exist before OpenBao runs. Source material lives in the private repository
@@ -276,10 +276,11 @@ a bcrypt hash in `virt01/argocd/values.yaml`.
 ## Phase 7: Restore OpenBao, then application data (clean build only)
 
 **First, OpenBao.** Follow "Restore onto a new Kubernetes cluster" in
-[`virt01/manual/tools/openbao/readme.md`](../../virt01/manual/tools/openbao/readme.md):
-restore the `data-openbao-0` volume with Velero (or use a Raft snapshot), create
-the `openbao-static-seal` and `openbao-bootstrap` Secrets, then Helm-install
-the chart. Then redo step 1 of
+[`virt01/automated/openbao/readme.md`](../../virt01/automated/openbao/readme.md):
+create the `openbao-static-seal` and `openbao-bootstrap` Secrets, then either
+restore a Raft snapshot into the fresh instance Argo CD creates (simplest), or
+pause auto-sync and restore the `data-openbao-0` volume with Velero (Argo CD
+creates an empty volume first; the readme gives the steps). Then redo step 1 of
 [`virt01/automated/operators/external-secrets/readme.md`](../../virt01/automated/operators/external-secrets/readme.md)
 if the restored data lacks the Kubernetes auth setup. Check:
 

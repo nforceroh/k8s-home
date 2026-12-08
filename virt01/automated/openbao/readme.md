@@ -1,4 +1,19 @@
-# OpenBao Manual Helm Deployment
+# OpenBao
+
+Argo CD deploys this chart through the dedicated Application
+[`appsConfigurator-openbao.yaml`](../../appsConfigurator/templates/appsConfigurator-openbao.yaml)
+(release `openbao`, namespace `tools`, sync wave 1, auto-sync with prune and
+self-heal). Before 2026-12 it was a manual Helm release under `virt01/manual/tools/openbao`.
+Two Secrets are still created by hand, before Argo CD syncs it:
+`openbao-static-seal` and `openbao-bootstrap` (see **Install and bootstrap**).
+
+**The data volume is never deleted automatically.** Deleting the PVC `data-openbao-0` is a manual action only:
+
+- The PVC comes from the StatefulSet's `volumeClaimTemplate`, so Argo CD does not track it and never prunes it.
+- The StatefulSet keeps it on delete and on scale-down (`persistentVolumeClaimRetentionPolicy` Retain/Retain in `values.yaml`).
+- The Application has no `resources-finalizer`, so deleting the Application does not cascade to the workload.
+- The PV's reclaim policy is `Delete` (storage-class default): deleting the PVC by hand destroys the data. Optional extra safety: `kubectl patch pv <pv-name> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'`.
+
 
 This directory contains a single-replica OpenBao Helm deployment for homelab testing. It uses integrated Raft storage, OpenBao's built-in static-key auto-unseal, and a Traefik Ingress. The OpenBao Service remains ClusterIP; use `kubectl port-forward` for direct troubleshooting access.
 
@@ -62,11 +77,11 @@ HASH=$(printf %s "$PW" | htpasswd -niBC 10 "" | tr -d ':\n' | sed 's/^\$2y/\$2a/
 unset PW
 ```
 
-Build the chart dependency, create both Kubernetes Secrets, then install the Helm chart. The chart creates the Ingress, and cert-manager's ingress-shim creates the certificate from its annotations:
+Build the chart dependency (only needed for a local `helm template`; Argo CD builds it itself) and create both Kubernetes Secrets; Argo CD then installs the chart. The chart creates the Ingress, and cert-manager's ingress-shim creates the certificate from its annotations:
 
 ```bash
 KEY_FILE="$HOME/repositories/k8s-home-secrets/openbao/static-unseal.key"
-CHART_DIR="$HOME/repositories/k8s-home/virt01/manual/tools/openbao"
+CHART_DIR="$HOME/repositories/k8s-home/virt01/automated/openbao"
 
 helm dependency update "$CHART_DIR"
 kubectl create namespace tools --dry-run=client -o yaml | kubectl apply -f -
@@ -76,7 +91,9 @@ kubectl create secret generic openbao-bootstrap -n tools \
   --from-file=admin-password-hash=<(printf %s "$HASH") --dry-run=client -o yaml | kubectl apply -f -
 unset HASH
 
-helm upgrade --install openbao "$CHART_DIR" -n tools
+# Argo CD installs the chart (Application "openbao") once the Secrets exist.
+# To sync now instead of waiting: argocd app sync openbao
+# (Without Argo CD, the equivalent is: helm upgrade --install openbao "$CHART_DIR" -n tools)
 kubectl wait -n tools --for=condition=Ready certificate/openbao-tls --timeout=5m
 kubectl get pods -n tools -l app.kubernetes.io/name=openbao
 ```
@@ -225,7 +242,7 @@ bao kv list restore-test        # expect: api, db, mail, note
 The test data from Step 1 is already in place (the Raft restore put it back in its original state). A Velero restore cannot overwrite the live volume, so the script restores the backup into a scratch namespace and checks the data there. It does the whole cycle for you:
 
 ```bash
-cd ~/repositories/k8s-home/virt01/manual/tools/openbao
+cd ~/repositories/k8s-home/virt01/automated/openbao
 DRY_RUN=1 EXISTING=1 ./test-velero-restore.sh    # print the plan first
 EXISTING=1 ./test-velero-restore.sh              # then run it
 ```
@@ -279,9 +296,18 @@ The key is only the seal key; it does not contain your OpenBao data. You need ei
 1. Rebuild Kubernetes, OpenEBS ZFS and Velero (pointing at the same R2 bucket). Restore cert-manager with the `nf-lab` ClusterIssuer and Traefik. Clone the public `k8s-home` repository and private `k8s-home-secrets` repository.
 2. Recreate namespace `tools` and **both** Secrets, `openbao-static-seal` and `openbao-bootstrap`, using the commands in **Install and bootstrap**. Both are needed even for a volume restore: the pod references the bootstrap Secret and will not start without it. (The `openbao-tls` certificate is issued by cert-manager when the chart is applied.)
 3. Choose how to restore OpenBao's data:
-   - **Velero volume backup:** restore the PVC into namespace `tools` **before** applying the chart, for example `velero restore create --from-backup <backup-name> --include-namespaces tools --include-resources persistentvolumeclaims,volumesnapshots.snapshot.storage.k8s.io,volumesnapshotcontents.snapshot.storage.k8s.io --wait` (the snapshot objects must be included: restoring only the PVC leaves it `Pending`), and wait until `data-openbao-0` is `Bound`. Then apply the chart. OpenBao reads the restored data and auto-unseals with the saved key; the bootstrap hash is ignored because the store is already initialized. Velero will not restore over an existing PVC, so delete a stale one first.
-   - **Raft snapshot:** leave the PVC empty and continue. The fresh instance bootstraps itself (it needs the `openbao-bootstrap` Secret, so create it as in **Install and bootstrap**). Log in as that temporary `admin`, then run `bao operator raft snapshot restore <snapshot-file>`. The restore replaces the temporary instance's data with the snapshot, including its users: afterwards log in with the `admin` password and the recovery keys the original instance had.
-4. Apply the Helm chart from this directory; it creates the ClusterIP Service and Traefik Ingress. The StatefulSet claim is named `data-openbao-0`.
+   - **Velero volume backup:** Argo CD syncs OpenBao as soon as `bootstrap.sh` has run, and the StatefulSet then creates an **empty** `data-openbao-0`. Velero will not restore over it. Stop that first:
+     ```bash
+     # appsconfigurator self-heals the openbao Application, so pause it first
+     kubectl -n argocd patch application appsconfigurator --type=json -p '[{"op":"remove","path":"/spec/syncPolicy/automated"}]'
+     kubectl -n argocd patch application openbao --type=json -p '[{"op":"remove","path":"/spec/syncPolicy/automated"}]'
+     # review first: these delete the empty instance (only on a fresh cluster!)
+     kubectl -n tools delete statefulset openbao
+     kubectl -n tools delete pvc data-openbao-0
+     ```
+     Then restore the PVC, for example `velero restore create --from-backup <backup-name> --include-namespaces tools --include-resources persistentvolumeclaims,volumesnapshots.snapshot.storage.k8s.io,volumesnapshotcontents.snapshot.storage.k8s.io --wait` (the snapshot objects must be included: restoring only the PVC leaves it `Pending`), and wait until `data-openbao-0` is `Bound`. Then re-enable sync by re-running the `helm upgrade argocd` command from [`virt01/argocd/readme.md`](../../argocd/readme.md) (it restores `appsconfigurator`, which restores the openbao Application). OpenBao reads the restored data and auto-unseals with the saved key; the bootstrap hash is ignored because the store is already initialized. Velero will not restore over an existing PVC, so delete a stale one first.
+   - **Raft snapshot (simplest with Argo CD):** let Argo CD create the empty instance and continue. The fresh instance bootstraps itself (it needs the `openbao-bootstrap` Secret, so create it as in **Install and bootstrap**). Log in as that temporary `admin`, then run `bao operator raft snapshot restore <snapshot-file>`. The restore replaces the temporary instance's data with the snapshot, including its users: afterwards log in with the `admin` password and the recovery keys the original instance had.
+4. Check that the Argo CD Application `openbao` is Synced and Healthy; it creates the ClusterIP Service and Traefik Ingress. The StatefulSet claim is named `data-openbao-0`.
 5. For a Raft snapshot restore, set `BAO_ADDR` and log in as the temporary `admin` to restore the saved snapshot:
    ```bash
    export BAO_ADDR="https://openbao.nf.lab"

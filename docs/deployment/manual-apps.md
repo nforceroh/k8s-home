@@ -18,9 +18,9 @@ kubectl apply -k virt01/manual/<group>/<app>
 Check the result first with `kubectl kustomize virt01/manual/<group>/<app>`, or
 compare against the cluster with `kubectl diff -k virt01/manual/<group>/<app>`.
 
-**Helm apps** (`databases/pgadmin4`, `tools/openbao`): follow the readme in the
-app folder. Live release names are `pgadmin` (namespace `databases`) and
-`openbao` (namespace `tools`).
+**Helm apps** (`databases/pgadmin4`): follow the readme in the
+app folder. The live release name is `pgadmin` (namespace `databases`).
+OpenBao moved to Argo CD (`virt01/automated/openbao`) in 2026-12.
 
 **Apps with ExternalSecrets** need OpenBao running and the `openbao`
 ClusterSecretStore Valid (runbook phase 7). **Apps with SealedSecrets** decrypt
@@ -69,7 +69,6 @@ already exist, usually restored by Velero or created from `k8s-home-secrets`.
 | media/picard | yes | yes | no | none | picard.k3s.nf.lab | none |
 | media/droppedneedle | yes | yes | no | none | none | none |
 | minecraft/mines01 | yes | yes | no (readme describes one) | PVC `mines01-pvc` | none (TCP) | readme |
-| tools/openbao (Helm) | yes | yes | yes | Secrets `openbao-static-seal`, `openbao-bootstrap` | openbao.nf.lab | readme (thorough) |
 | tools/webhooked | yes | yes | no | none | webhooked.k3s.nf.lab | readme |
 | tools/adminer | yes | no | no | none | adminer.k3s.nf.lab | readme |
 | tools/poweradmin | yes | no | no | none (1 SealedSecret) | nsadmin.k3s.nf.lab | none |

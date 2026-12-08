@@ -1,0 +1,34 @@
+# OpenBao: secrets backend for External Secrets (ClusterSecretStore "openbao").
+# A dedicated Application (not the tools ApplicationSet) so it can carry its own
+# options. See virt01/automated/openbao/readme.md.
+#
+# Data safety: the volume data-openbao-0 is created by the StatefulSet's
+# volumeClaimTemplate, so Argo CD does not track it and never prunes or deletes it.
+# The StatefulSet retains it on delete and scale-down (values.yaml). There is no
+# resources-finalizer here, so deleting this Application does not cascade.
+# Deleting the PVC is a manual action only.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openbao
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1" # With csi (OpenEBS); before apps that read secrets
+spec:
+  project: argocd-virt01
+  source:
+    repoURL: https://github.com/nforceroh/k8s-home.git
+    targetRevision: main
+    path: virt01/automated/openbao
+    helm:
+      releaseName: openbao
+      skipTests: true # the chart's openbao-server-test Pod is a Helm test hook
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tools
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true

@@ -53,22 +53,23 @@ repository plus `k8s-home-secrets` alone.
 
 ## 3. Manual apps
 
-- [ ] `ai/hermes`, `ai/kubeopencode`, `ai/opencode`: fix the missing
-      `../namespaces.yaml`, or move them to `deprecated/` (F9)
-- [ ] Update `AGENTS.md` to match the decision on the AI agents (F9)
+- [x] `ai/hermes`, `ai/kubeopencode`, `ai/opencode`: owner decision 2026-12-08,
+      keep as is (not deployed; Kustomizations still need `../namespaces.yaml` before use) (F9)
+- [x] Update `AGENTS.md` to match the decision on the AI agents (F9): it already says "not deployed"
 - [x] `media/droppedneedle`: remove the stale `backup-schedule.yaml` entry (F9) (checklist-pass-1); `kubectl diff` shows no change from live
-- [ ] Keep or deprecate each app that is not running
+- [x] Keep or deprecate each app that is not running: owner decision 2026-12-08,
+      keep them all as is
       ([manual-apps.md](manual-apps.md)):
-  - [ ] openwakeword
-  - [ ] piper
-  - [ ] whisper
-  - [ ] lidarr
-  - [ ] aurral
-  - [ ] adminer
-  - [ ] poweradmin
-  - [ ] squid
-  - [ ] stepifi
-  - [ ] stirling-pdf
+  - [x] openwakeword
+  - [x] piper
+  - [x] whisper
+  - [x] lidarr
+  - [x] aurral
+  - [x] adminer
+  - [x] poweradmin
+  - [x] squid
+  - [x] stepifi
+  - [x] stirling-pdf
 - [ ] Add Velero schedules where wanted: minecraft, lidarr, picard, slskd,
       mailgallows, relayer (F11)
 - [ ] Write a short readme for each kept manual app without one
@@ -105,8 +106,15 @@ stays for what has to exist before OpenBao is running.
   - [ ] Arr MCP starts in VS Code
   - [ ] `k8s-home-secrets/misc/mcp/arr-mcp.env` removed
 - [x] Document the order: sealed-secrets → OpenBao → ESO store → apps (checklist-pass-1): runbook dependency chain and phase 7
-- [ ] Consider moving OpenBao from `manual/` to `automated/`, since many apps
-      would then depend on it
+- [x] Move OpenBao from `manual/` to `automated/` (branch `openbao-argocd`):
+      dedicated Application `appsConfigurator-openbao.yaml`, wave 1; render identical
+      to the live release, so adoption changes nothing. PVC deletion stays manual only
+  - [ ] After merging: Application `openbao` Synced/Healthy, pod not restarted
+        (`kubectl get pod -n tools openbao-0` age unchanged)
+  - [ ] Then remove the old Helm history: `kubectl delete secret -n tools -l owner=helm,name=openbao`
+        (never `helm uninstall openbao`: it would delete the StatefulSet)
+  - [ ] Optional: set the OpenBao PV reclaim policy to `Retain`
+        (`kubectl get pvc -n tools data-openbao-0 -o jsonpath='{.spec.volumeName}'`)
 - [ ] Migrate app secrets one namespace at a time; remove each SealedSecret only
       after its ExternalSecret is synced. Argo CD apps: done (26 ExternalSecrets,
       4ac5bb0). Manual apps still blocked by their old SealedSecret
@@ -137,8 +145,8 @@ stays for what has to exist before OpenBao is running.
 - [x] Delete `virt01/argocd/values.bak.yaml` and `updatecli/__pycache__/` (F8) (checklist-pass-1)
 - [x] Delete or mark `ansible-k8s/` as not maintained (F8) (checklist-pass-1): marked
 - [x] Remove the Velero schedules for `camera-scrypted` and `databases-redis` (F11) (checklist-pass-1)
-- [ ] Remove the `media-aurral` and `media-lidarr` schedules if those apps are
-      retired. Lidarr's is in `velero/templates/deprecated/`, which Helm still renders
+- [x] Remove the `media-aurral` and `media-lidarr` schedules if those apps are
+      retired: not retired, kept as is (2026-12-08). Lidarr's is in `velero/templates/deprecated/`, which Helm still renders
 - [x] Update the table in `virt01/automated/velero/readme.md` (F11) (checklist-pass-1); times are US Eastern, not UTC
 - [x] Seerr backups were empty: the schedule targeted namespace `torrent`, Seerr
       runs in `media` (F13) (checklist-pass-1)
@@ -146,6 +154,14 @@ stays for what has to exist before OpenBao is running.
         `velero backup create --from-schedule media-seerr-daily-local --wait`,
         then `velero backup describe <name> --details`
 - [x] Delete `velero/scripts/create_schedule.sh` (made schedules outside Argo CD) (checklist-pass-1)
-- [ ] Leftovers in the cluster, all owner decisions: PVC `camera/scrypted-pvc`
-      (10Gi), ServiceAccount `default/prometheus-operator` (from an old
-      `bootstrap.sh` run), SealedSecret `ai/audiomuse-ai-config` (deprecated app)
+- [ ] Leftovers in the cluster: owner decided 2026-12-08 to clean up.
+      `camera/scrypted-pvc` and `torrent/wg-config` are already gone. Run by hand:
+      ```bash
+      kubectl delete clusterrolebinding prometheus-operator   # old bootstrap.sh run
+      kubectl delete clusterrole prometheus-operator
+      kubectl delete serviceaccount prometheus-operator -n default
+      kubectl delete sealedsecret audiomuse-ai-config -n ai   # deprecated app
+      kubectl delete applicationset minecraft -n argocd       # appsconfigurator does not prune
+      ```
+- [ ] Calico is Degraded since 2026-09-06 (F14). Pick a window, then remove the
+      extra `firstFound` from the Installation (see F14)

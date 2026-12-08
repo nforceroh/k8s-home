@@ -7,7 +7,7 @@ Deployed by Argo CD from `virt01/appsConfigurator/templates/appsConfigurator-ope
 
 - Upstream chart: <https://github.com/external-secrets/external-secrets/tree/main/deploy/charts/external-secrets>
 - Vault/OpenBao provider: <https://external-secrets.io/latest/provider/hashicorp-vault/>
-- OpenBao itself is deployed manually: `virt01/manual/tools/openbao/`
+- OpenBao is deployed by Argo CD (Application `openbao`, wave 1): `virt01/automated/openbao/`
 
 ## How it fits together
 
