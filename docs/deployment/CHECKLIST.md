@@ -26,7 +26,7 @@ repository plus `k8s-home-secrets` alone.
 ## 1. Secrets and credentials
 
 - [x] Rotate the TMDB, Radarr and Sonarr API keys (F1)
-- [ ] Update the new Radarr and Sonarr keys in Subarr (through OpenBao, section 4),
+- [x] Update the new Radarr and Sonarr keys in Subarr (through OpenBao, section 4),
       Arr MCP (through OpenBao, section 4), and the Prowlarr, Seerr and Bazarr settings
 - [x] Delete `virt01/manual/torrent/testing/elsewherr/maps/config.yaml` (F1) (b6ced87)
 - [ ] Change the Argo CD admin password; record where the plaintext is kept (F1)
@@ -80,7 +80,8 @@ stays for what has to exist before OpenBao is running.
 
 - [ ] Confirm which secrets stay sealed. Sealed in git on 2026-12-08: Velero
       `cf-credentials`, cert-manager `tsig`, smallstep (4 files), and the manual
-      `poweradmin-config` and deluge `wg-config`. OpenBao's own
+      `poweradmin-config`. Deluge's unused `wg-config` was removed (2026-12-08;
+      delete the live SealedSecret with `kubectl delete sealedsecret wg-config -n torrent`). OpenBao's own
       `openbao-static-seal` and `openbao-bootstrap` are created by hand
 - [x] `ClusterSecretStore` `openbao` with Kubernetes auth (role `eso`, read-only);
       setup in `virt01/automated/operators/external-secrets/readme.md`
