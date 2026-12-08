@@ -111,7 +111,8 @@ stays for what has to exist before OpenBao is running.
       4ac5bb0). Manual apps still blocked by their old SealedSecret
       (`SecretSyncedError`); compare with `scripts/compare-secret-openbao.sh`,
       then delete the SealedSecret ([manual-apps.md](manual-apps.md)):
-  - [ ] `mail/relayer-secrets` (before dovecot)
+  - [x] `mail/relayer-secrets` (before dovecot): values matched; SealedSecret
+        deleted 2026-12-08, ExternalSecret synced. Pods restart on their next rollout
   - [ ] `mail/dovecot-secrets`
   - [ ] `mail/mailgallows-secrets`
   - [ ] `torrent/slskd-config`
