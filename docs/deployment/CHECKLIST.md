@@ -117,14 +117,14 @@ stays for what has to exist before OpenBao is running.
   - [x] `mail/dovecot-secrets` (2026-12-08)
   - [x] `mail/mailgallows-secrets` (2026-12-08)
   - [x] `torrent/slskd-config` (2026-12-08)
-  - [ ] `databases/pgadmin-auth`: `helm upgrade` the `pgadmin` release (review
+  - [x] `databases/pgadmin-auth`: `helm upgrade` the `pgadmin` release (review
         `helm diff` first: it also changes the Deployment and Ingress)
 - [x] Update `AGENTS.md` and the runbook secret workflow when done (checklist-pass-1)
 
 ## 5. Housekeeping
 
-- [ ] Upgrade the live Argo CD from chart 1.0.19 to 1.0.24, or make it manage
-      itself (F6)
+- [x] Upgrade the live Argo CD from chart 1.0.19 to 1.0.24 (F6; v3.6.3, 2026-12-08).
+      Kept as a manual Helm release; procedure in `virt01/argocd/readme.md`
 - [x] Remove Helm's stale history for `pod-gateway` (F10; done 2026-12-08, app unaffected). Argo CD manages the
       app; Helm still lists it from manual installs on 2026-08-18, so a
       `helm uninstall` would delete the real app. Delete only Helm's 7 history

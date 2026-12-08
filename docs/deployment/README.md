@@ -228,8 +228,8 @@ The `argocd` chart creates the `appsconfigurator` Application. That Application
 deploys `virt01/appsConfigurator/templates/`, which in turn creates one
 Application or ApplicationSet per folder under `virt01/automated/`.
 
-Argo CD itself is **not** managed by Argo CD. To upgrade it later, rerun
-`helm upgrade` with the same arguments (see finding F6).
+Argo CD itself is **not** managed by Argo CD. To upgrade it later, follow
+[`virt01/argocd/readme.md`](../../virt01/argocd/readme.md).
 
 ### Sync order
 
