@@ -106,11 +106,11 @@ stays for what has to exist before OpenBao is running.
   - [ ] Arr MCP starts in VS Code
   - [ ] `k8s-home-secrets/misc/mcp/arr-mcp.env` removed
 - [x] Document the order: sealed-secrets → OpenBao → ESO store → apps (checklist-pass-1): runbook dependency chain and phase 7
-- [x] Move OpenBao from `manual/` to `automated/` (branch `openbao-argocd`):
+- [x] Move OpenBao from `manual/` to `automated/` (merged 2026-12-08):
       dedicated Application `appsConfigurator-openbao.yaml`, wave 1; render identical
       to the live release, so adoption changes nothing. PVC deletion stays manual only
-  - [ ] After merging: Application `openbao` Synced/Healthy, pod not restarted
-        (`kubectl get pod -n tools openbao-0` age unchanged)
+  - [x] After merging: Application `openbao` Synced/Healthy, pod not restarted
+        (`kubectl get pod -n tools openbao-0` age unchanged), store Valid (2026-12-08)
   - [ ] Then remove the old Helm history: `kubectl delete secret -n tools -l owner=helm,name=openbao`
         (never `helm uninstall openbao`: it would delete the StatefulSet)
   - [ ] Optional: set the OpenBao PV reclaim policy to `Retain`

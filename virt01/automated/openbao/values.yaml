@@ -1,6 +1,7 @@
-# OpenBao Helm Chart Values - Manual Deployment
+# OpenBao Helm Chart Values - deployed by Argo CD (Application "openbao",
+# virt01/appsConfigurator/templates/appsConfigurator-openbao.yaml)
 # https://github.com/openbao/openbao-helm
-# Chart version: 0.30.4
+# Chart version: see Chart.yaml (dependency openbao)
 # https://github.com/openbao/openbao-helm/blob/main/charts/openbao/values.yaml
 
 openbao:
