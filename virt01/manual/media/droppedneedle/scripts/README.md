@@ -18,7 +18,7 @@ The scripts and the reusable `droppedneedle` package use only Python's standard 
 The internal lab URLs are used by default:
 
 - Lidarr: `https://lidarr.k3s.nf.lab`
-- DroppedNeedle: `https://droppedneedle.k3s.nf.lab`
+- DroppedNeedle: `https://music.k3s.nf.lab`
 
 Set credentials through environment variables:
 

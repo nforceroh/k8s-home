@@ -51,5 +51,4 @@ The old Helm history is deleted and the PV reclaim policy is `Retain`. Never run
 
 ## Still open (no rush)
 
-- Confirm the restore order in runbook phase 7 (TODO(owner)).
 - Run a rebuild test on a throwaway VM (deferred).

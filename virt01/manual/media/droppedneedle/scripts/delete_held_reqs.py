@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from droppedneedle import ApiError, DownloadsApi, DroppedNeedleAuth, DroppedNeedleClient
 
 
-DEFAULT_DROPPEDNEEDLE_URL = "https://droppedneedle.k3s.nf.lab"
+DEFAULT_DROPPEDNEEDLE_URL = "https://music.k3s.nf.lab"
 DEFAULT_TIMEOUT = 30
 ACTION_DELAY_SECONDS = 0.3
 

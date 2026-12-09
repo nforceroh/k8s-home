@@ -46,7 +46,7 @@ from droppedneedle import AlbumsApi, ApiError as DroppedNeedleApiError, AuthResp
 
 
 DEFAULT_LIDARR_URL = "https://lidarr.k3s.nf.lab"
-DEFAULT_DROPPEDNEEDLE_URL = "https://droppedneedle.k3s.nf.lab"
+DEFAULT_DROPPEDNEEDLE_URL = "https://music.k3s.nf.lab"
 DEFAULT_TIMEOUT = 30
 LOGIN_PATH = "/api/v1/auth/login"
 SUBMIT_DELAY_SECONDS = 0.5

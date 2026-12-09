@@ -12,7 +12,7 @@ from typing import Any
 from droppedneedle import AlbumsApi, ApiError, DroppedNeedleAuth, DroppedNeedleClient, LibraryApi
 
 
-DEFAULT_DROPPEDNEEDLE_URL = "https://droppedneedle.k3s.nf.lab"
+DEFAULT_DROPPEDNEEDLE_URL = "https://music.k3s.nf.lab"
 DEFAULT_TIMEOUT = 30
 PAGE_SIZE = 100
 

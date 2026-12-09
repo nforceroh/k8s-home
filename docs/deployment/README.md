@@ -306,7 +306,7 @@ To restore one app:
 Home Assistant is not in Velero: after phase 8, restore it from its own menus
 (Settings → System → Backups) onto the fresh `ha-config-pvc`.
 
-Suggested order (**TODO(owner):** confirm): OpenBao → `databases` (postgresql,
+Restore order (confirmed 2026-12-08): OpenBao → `databases` (postgresql,
 influxdb, valkey) → `smallstep` → `mail` → `iot` → `tools` → `media` →
 `torrent` → `camera`.
 

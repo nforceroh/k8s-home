@@ -50,7 +50,7 @@ repository plus `k8s-home-secrets` alone.
 - [x] `bootstrap.sh`: pin the Prometheus Operator and Argo CD CRD versions (F7) (checklist-pass-1); Argo CD CRDs now come from its chart
 - [x] Install guide: fix the duplicate section 17, annotate or remove section 22
       (IPVS), correct the CIDRs in the reset block (F5) (checklist-pass-1)
-- [ ] Confirm the suggested order for restoring application data (runbook phase 7)
+- [x] Confirm the suggested order for restoring application data (runbook phase 7): confirmed 2026-12-08
 - [x] Document the Home Assistant restore: through its own menus (Settings → System →
       Backups) onto a fresh `ha-config-pvc` (runbook phase 7, 2026-12-08)
 - [ ] Test a full clean rebuild from the runbook on a throwaway VM; fix what it
