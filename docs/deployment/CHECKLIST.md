@@ -72,7 +72,7 @@ repository plus `k8s-home-secrets` alone.
   - [x] aurral
   - [x] adminer
   - [x] poweradmin: moved to `virt01/deprecated/poweradmin` (2026-12-08)
-  - [x] squid
+  - [x] squid: deleted (2026-12-08)
   - [x] stepifi
   - [x] stirling-pdf
 - [x] Add Velero schedules where wanted (F11), decided 2026-12-08: webhooked added
