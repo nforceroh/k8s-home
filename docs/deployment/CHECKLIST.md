@@ -29,7 +29,10 @@ repository plus `k8s-home-secrets` alone.
 - [x] Update the new Radarr and Sonarr keys in Subarr (through OpenBao, section 4),
       Arr MCP (through OpenBao, section 4), and the Prowlarr, Seerr and Bazarr settings
 - [x] Delete `virt01/manual/torrent/testing/elsewherr/maps/config.yaml` (F1) (b6ced87)
-- [ ] Change the Argo CD admin password; record where the plaintext is kept (F1)
+- [x] Change the Argo CD admin password (F1): applied 2026-12-08 (Helm revision 9,
+      new mtime signs out old sessions). The hash now lives in the private repo,
+      `k8s-home-secrets/argocd/admin-password-values.yaml`, passed as a second `-f`
+  - [ ] Record where the plaintext is kept (runbook TODO(owner))
 - [x] Delete `ref/talos/` (F1)
 - [ ] Decide whether to purge git history with `git filter-repo` (F1)
 - [x] Fix the root `README.md` kubeseal section (namespace `common` vs

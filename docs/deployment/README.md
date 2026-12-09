@@ -269,8 +269,9 @@ kubectl get clustersecretstore openbao                # Valid once OpenBao is up
 kubectl get pods -A | grep -vE 'Running|Completed'
 ```
 
-Open `https://argo.k3s.nf.lab` and log in as `admin`. The password is stored as
-a bcrypt hash in `virt01/argocd/values.yaml`.
+Open `https://argo.k3s.nf.lab` and log in as `admin`. The password's bcrypt
+hash is in the private repository, `k8s-home-secrets/argocd/admin-password-values.yaml`,
+which `bootstrap.sh` passes to Helm (override with `ARGOCD_ADMIN_VALUES`).
 **TODO(owner):** where the plaintext of that password is kept.
 
 ## Phase 7: Restore OpenBao, then application data (clean build only)

@@ -75,9 +75,8 @@ argo-cd:
           end
         end
         return hs
-    secret:
-      argocdServerAdminPassword: "$2a$10$BU1MWZ7KKPmkc3aPpmtK/enV5xHq4uMhr6SoE1VEc.pMbkNwIYDB6"
-      argocdServerAdminPasswordMtime: "2020-09-01T10:11:12Z"
+    # secret: the admin password hash is kept out of this public repository, in
+    # k8s-home-secrets/argocd/admin-password-values.yaml (pass it as a second -f).
 
   server:
     ingress:

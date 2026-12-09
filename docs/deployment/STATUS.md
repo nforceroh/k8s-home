@@ -42,7 +42,9 @@ Left to do by hand:
   Re-run the `helm upgrade` from its readme to mark it deployed.
 - **Seerr backup.** Confirm a backup now contains `media/seerr-pvc` (command in CHECKLIST section 5).
 - **Arr MCP.** Start it in VS Code, then delete `k8s-home-secrets/misc/mcp/arr-mcp.env`.
-- **Argo CD admin password.** Change it, and record where the plaintext is kept (runbook TODO).
+- **Argo CD admin password.** Changed 2026-12-08; the hash moved to the private repo
+  (`k8s-home-secrets/argocd/admin-password-values.yaml`, now required by every
+  `helm upgrade`). Still to do: record where the plaintext is kept (runbook TODO(owner)).
 
 ## Decisions made on 2026-12-08
 
