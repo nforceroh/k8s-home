@@ -272,7 +272,8 @@ kubectl get pods -A | grep -vE 'Running|Completed'
 Open `https://argo.k3s.nf.lab` and log in as `admin`. The password's bcrypt
 hash is in the private repository, `k8s-home-secrets/argocd/admin-password-values.yaml`,
 which `bootstrap.sh` passes to Helm (override with `ARGOCD_ADMIN_VALUES`).
-**TODO(owner):** where the plaintext of that password is kept.
+The plaintext is not written down anywhere; the owner knows it. If it is lost,
+generate a new hash (see `virt01/argocd/readme.md`) and rerun the `helm upgrade`.
 
 ## Phase 7: Restore OpenBao, then application data (clean build only)
 
@@ -290,7 +291,7 @@ kubectl get clustersecretstore openbao        # Valid, Ready True
 kubectl get externalsecrets -A | grep -v SecretSynced   # should list nothing
 ```
 
-**Then application data.** Velero runs 46 schedules (daily local, weekly to R2);
+**Then application data.** Velero runs 48 schedules (daily local, weekly to R2);
 the list is in [`virt01/automated/velero/readme.md`](../../virt01/automated/velero/readme.md).
 To restore one app:
 
@@ -301,6 +302,9 @@ To restore one app:
    [`backup_restore.md`](../../ref/k8s-install-ubuntu/backup_restore.md).
 4. Scale Argo CD back: rerun `helm upgrade` from phase 5, or scale the
    deployments and statefulsets back to 1.
+
+Home Assistant is not in Velero: after phase 8, restore it from its own menus
+(Settings → System → Backups) onto the fresh `ha-config-pvc`.
 
 Suggested order (**TODO(owner):** confirm): OpenBao → `databases` (postgresql,
 influxdb, valkey) → `smallstep` → `mail` → `iot` → `tools` → `media` →

@@ -69,9 +69,8 @@ already exist, usually restored by Velero or created from `k8s-home-secrets`.
 | media/picard | yes | yes | no | none | picard.k3s.nf.lab | none |
 | media/droppedneedle | yes | yes | no | none | none | none |
 | minecraft/mines01 | yes | yes | no (readme describes one) | PVC `mines01-pvc` | none (TCP) | readme |
-| tools/webhooked | yes | yes | no | none | webhooked.k3s.nf.lab | readme |
+| tools/webhooked | yes | yes | yes | none | webhooked.k3s.nf.lab | readme |
 | tools/adminer | yes | no | no | none | adminer.k3s.nf.lab | readme |
-| tools/poweradmin | yes | no | no | none (1 SealedSecret) | nsadmin.k3s.nf.lab | none |
 | tools/squid | yes | no | no | none | squid.k3s.nf.lab, squid.nforcer.com | none |
 | tools/stepifi | yes | no | no | none | stepifi.k3s.nf.lab | none |
 | tools/stirling-pdf | yes | no | no | PVCs `pdf-config`, `pdf-ocr` | stirling.k3s.nf.lab | none |
@@ -92,12 +91,17 @@ app fails to start.
 ## Decisions for the owner
 
 - **Not running:** hermes, kubeopencode, opencode, openwakeword, piper, whisper,
-  lidarr, aurral, adminer, poweradmin, squid, stepifi, stirling-pdf. For each one,
+  lidarr, aurral, adminer, squid, stepifi, stirling-pdf. For each one,
   either move it to `virt01/deprecated/` or deploy it and mark it as wanted.
-- **No backups:** minecraft, lidarr, picard, slskd, mailgallows and relayer
-  have no Velero schedule. Decide which need one. Home Assistant uses its own
-  internal backup instead of Velero. **TODO(owner):** where those backups are
-  stored, and how to restore one onto a fresh `ha-config-pvc`.
+- **Backups (decided 2026-12-08):** webhooked has a Velero schedule. mailgallows
+  and relayer have no volume (relayer keeps its data in MariaDB, which has its own
+  R2 backups), so a Velero backup would only hold manifests already in git.
+  minecraft, lidarr, picard and slskd stay without one.
+- **Home Assistant** uses its own internal backup instead of Velero. To restore,
+  deploy it on a fresh `ha-config-pvc` and load a backup from its own menus
+  (Settings → System → Backups).
+- **poweradmin** moved to `virt01/deprecated/poweradmin` (2026-12-08). It was not
+  deployed; its SealedSecret `poweradmin-config` is still in git there.
 - **Deployment order:** apply `mail/relayer` before `mail/dovecot`.
 
 ## Updating this inventory

@@ -31,30 +31,25 @@ The old Helm history is deleted and the PV reclaim policy is `Retain`. Never run
 
 ## Waiting on a person (cluster changes)
 
-- **Leftovers cleanup.** Three left (CHECKLIST section 5): the `prometheus-operator`
-  ClusterRole and ServiceAccount, and the `ai/audiomuse-ai-config` SealedSecret.
 - **pgadmin.** Helm marks revision 4 as failed although the rollout succeeded.
-  Re-run the `helm upgrade` from its readme to mark it deployed.
-- **Seerr backup.** Confirm a backup now contains `media/seerr-pvc` (command in CHECKLIST section 5).
-- **Arr MCP.** Start it in VS Code, then delete `k8s-home-secrets/misc/mcp/arr-mcp.env`.
-- **Argo CD admin password.** Changed 2026-12-08; the hash moved to the private repo
-  (`k8s-home-secrets/argocd/admin-password-values.yaml`, now required by every
-  `helm upgrade`). Still to do: record where the plaintext is kept (runbook TODO(owner)).
+  Re-run the `helm upgrade` from its readme to mark it deployed (later).
+- **Arr MCP.** Skipped for now. When done, delete `k8s-home-secrets/misc/mcp/arr-mcp.env`.
 
 ## Decisions made on 2026-12-08
 
 - The stopped manual apps, the AI agents and the aurral/lidarr Velero schedules
-  stay as they are.
+  stay as they are. poweradmin moved to `virt01/deprecated/`.
 - OpenBao is managed by Argo CD. The PVC is deleted by hand only.
 - Calico fixed live (F14). The operator rolled `calico-node`, and IPv6 is now enabled.
   The Installation OutOfSync loop is fixed too (`ipPools` defaults written in values, 3eadb2a3).
 - Frigate's ONVIF password stays in values, because Frigate cannot read it from a
-  variable.
+  variable. Frigate restarts on `frigate-config` changes through Reloader.
+- Argo CD admin password changed; its hash lives in the private repo; the owner
+  knows the plaintext. No git history purge.
+- Velero: webhooked added; mailgallows and relayer need none (no volume).
+  Home Assistant is restored from its own backup menu.
 
 ## Still open (no rush)
 
-- Restore order and Home Assistant restore notes in the runbook (TODO(owner)).
-- Decide whether to purge Talos history.
-- Run a rebuild test on a throwaway VM.
-- Write a readme for each manual app that has none.
-- Add Velero schedules where wanted (F11).
+- Confirm the restore order in runbook phase 7 (TODO(owner)).
+- Run a rebuild test on a throwaway VM (deferred).

@@ -32,9 +32,11 @@ repository plus `k8s-home-secrets` alone.
 - [x] Change the Argo CD admin password (F1): applied 2026-12-08 (Helm revision 9,
       new mtime signs out old sessions). The hash now lives in the private repo,
       `k8s-home-secrets/argocd/admin-password-values.yaml`, passed as a second `-f`
-  - [ ] Record where the plaintext is kept (runbook TODO(owner))
+  - [x] Record where the plaintext is kept: the owner knows it; not written down (2026-12-08)
 - [x] Delete `ref/talos/` (F1)
-- [ ] Decide whether to purge git history with `git filter-repo` (F1)
+- [x] Decide whether to purge git history with `git filter-repo` (F1): no (2026-12-08).
+      Everything exposed is rotated or an accepted risk, and rewriting a public
+      repository does not remove existing clones
 - [x] Fix the root `README.md` kubeseal section (namespace `common` vs
       `sealed-secrets`) (F2) (checklist-pass-1)
 
@@ -49,10 +51,10 @@ repository plus `k8s-home-secrets` alone.
 - [x] Install guide: fix the duplicate section 17, annotate or remove section 22
       (IPVS), correct the CIDRs in the reset block (F5) (checklist-pass-1)
 - [ ] Confirm the suggested order for restoring application data (runbook phase 7)
-- [ ] Document the Home Assistant restore: where backups live and how to load one
-      onto a fresh `ha-config-pvc`
+- [x] Document the Home Assistant restore: through its own menus (Settings → System →
+      Backups) onto a fresh `ha-config-pvc` (runbook phase 7, 2026-12-08)
 - [ ] Test a full clean rebuild from the runbook on a throwaway VM; fix what it
-      finds
+      finds (deferred 2026-12-08)
 
 ## 3. Manual apps
 
@@ -69,12 +71,14 @@ repository plus `k8s-home-secrets` alone.
   - [x] lidarr
   - [x] aurral
   - [x] adminer
-  - [x] poweradmin
+  - [x] poweradmin: moved to `virt01/deprecated/poweradmin` (2026-12-08)
   - [x] squid
   - [x] stepifi
   - [x] stirling-pdf
-- [ ] Add Velero schedules where wanted: minecraft, lidarr, picard, slskd,
-      mailgallows, relayer (F11)
+- [x] Add Velero schedules where wanted (F11), decided 2026-12-08: webhooked added
+      (`tools-webhooked-*`, 05:20). mailgallows and relayer have no volume (relayer's
+      data is in MariaDB, backed up to R2), so no schedule; minecraft, lidarr,
+      picard and slskd stay without one
 - [ ] Write a short readme for each kept manual app without one
 
 ## 4. Move secrets to OpenBao
@@ -82,9 +86,9 @@ repository plus `k8s-home-secrets` alone.
 The External Secrets Operator is already deployed (sync wave 0). Sealed Secrets
 stays for what has to exist before OpenBao is running.
 
-- [ ] Confirm which secrets stay sealed. Sealed in git on 2026-12-08: Velero
-      `cf-credentials`, cert-manager `tsig`, smallstep (4 files), and the manual
-      `poweradmin-config`. Deluge's unused `wg-config` was removed (2026-12-08;
+- [x] Confirm which secrets stay sealed (2026-12-08): Velero `cf-credentials`,
+      cert-manager `tsig` and smallstep (4 files). `poweradmin-config` went to
+      `virt01/deprecated/` with poweradmin. Deluge's unused `wg-config` was removed (2026-12-08;
       live SealedSecret also gone). OpenBao's own
       `openbao-static-seal` and `openbao-bootstrap` are created by hand
 - [x] `ClusterSecretStore` `openbao` with Kubernetes auth (role `eso`, read-only);
@@ -94,20 +98,21 @@ stays for what has to exist before OpenBao is running.
   - [x] Keys written to `secret/media/subarr`
   - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
   - [x] `k8s-home-secrets/subarr/` removed (k8s-home-secrets 5252eca)
-- [ ] `camera/frigate` (`frigate-config`)
+- [x] `camera/frigate` (`frigate-config`)
   - [x] ExternalSecret synced; Secret owned by the ExternalSecret (b6ced87)
   - [x] Restarted with the OpenBao Secret; all 8 cameras streaming and
         recording (2026-12-08)
   - [x] Kitchen ONVIF password stays in `values.yaml`: Frigate does not
         substitute environment variables in `onvif` settings (accepted risk, F1)
-  - [ ] Decide how Frigate restarts on secret changes: the chart sets only pod
-        annotations, and Reloader needs one on the Deployment
+  - [x] Decide how Frigate restarts on secret changes: Reloader. The chart sets only
+        pod annotations, and Reloader v1.4 falls back to those, so `podAnnotations`
+        carries `secret.reloader.stakater.com/reload: frigate-config`
 - [ ] Workstation: Arr MCP and the media blocking-rules script read
       `secret/workstation/arr-mcp` through `mcp/bao-env.sh`
   - [x] Env file loaded into OpenBao with the new Radarr and Sonarr keys
   - [x] Blocking-rules preview runs against Sonarr and Radarr with the new keys
-  - [ ] Arr MCP starts in VS Code
-  - [ ] `k8s-home-secrets/misc/mcp/arr-mcp.env` removed
+  - [ ] Arr MCP starts in VS Code (skipped for now, 2026-12-08)
+  - [ ] `k8s-home-secrets/misc/mcp/arr-mcp.env` removed (after the above)
 - [x] Document the order: sealed-secrets → OpenBao → ESO store → apps (checklist-pass-1): runbook dependency chain and phase 7
 - [x] Move OpenBao from `manual/` to `automated/` (merged 2026-12-08):
       dedicated Application `appsConfigurator-openbao.yaml`, wave 1; render identical
@@ -118,7 +123,7 @@ stays for what has to exist before OpenBao is running.
         (never `helm uninstall openbao`: it would delete the StatefulSet)
   - [x] Optional: set the OpenBao PV reclaim policy to `Retain` (2026-12-08)
         (`kubectl get pvc -n tools data-openbao-0 -o jsonpath='{.spec.volumeName}'`)
-- [ ] Migrate app secrets one namespace at a time; remove each SealedSecret only
+- [x] Migrate app secrets one namespace at a time; remove each SealedSecret only
       after its ExternalSecret is synced. Argo CD apps: done (26 ExternalSecrets,
       4ac5bb0). Manual apps still blocked by their old SealedSecret
       (`SecretSyncedError`); compare with `scripts/compare-secret-openbao.sh`,
@@ -153,20 +158,17 @@ stays for what has to exist before OpenBao is running.
 - [x] Update the table in `virt01/automated/velero/readme.md` (F11) (checklist-pass-1); times are US Eastern, not UTC
 - [x] Seerr backups were empty: the schedule targeted namespace `torrent`, Seerr
       runs in `media` (F13) (checklist-pass-1)
-  - [ ] Confirm a Seerr backup includes `media/seerr-pvc` (schedule
-        `media-seerr-daily-local` exists, 06:30 ET, no run yet on 2026-12-08):
+  - [x] Confirm a Seerr backup includes `media/seerr-pvc`: a backup from
+        `media-seerr-daily-local` on 2026-12-08 has 17 items and a CSI snapshot of it.
+        Velero adds the pod's PVC even though the PVC itself has no labels:
         `velero backup create --from-schedule media-seerr-daily-local --wait`,
         then `velero backup describe <name> --details`
 - [x] Delete `velero/scripts/create_schedule.sh` (made schedules outside Argo CD) (checklist-pass-1)
-- [ ] Leftovers in the cluster: owner decided 2026-12-08 to clean up.
+- [x] Leftovers in the cluster: owner decided 2026-12-08 to clean up.
       `camera/scrypted-pvc`, `torrent/wg-config`, the `prometheus-operator`
       ClusterRoleBinding and the `minecraft` ApplicationSet are gone (2026-12-08).
-      Still to run by hand:
-      ```bash
-      kubectl delete clusterrole prometheus-operator          # old bootstrap.sh run
-      kubectl delete serviceaccount prometheus-operator -n default
-      kubectl delete sealedsecret audiomuse-ai-config -n ai   # deprecated app
-      ```
+      The rest (ClusterRole and ServiceAccount `prometheus-operator`, SealedSecret
+      `ai/audiomuse-ai-config`) was deleted by hand the same day.
 - [x] Calico was Degraded since 2026-09-06 (F14): fixed 2026-12-08 by removing the
       operator-defaulted `firstFound`; `tigerastatus calico` Available, IPv6 now enabled
 - [x] `calico-operator` Installation/default OutOfSync loop: `ipPools` is an atomic list
