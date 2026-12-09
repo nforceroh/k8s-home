@@ -29,6 +29,6 @@ variables. OpenBao and the store must be ready first.
 - No PVC. No Velero schedule.
 - [https://mailgallows.k3s.nf.lab](https://mailgallows.k3s.nf.lab), `nf-lab`
   certificate issuer, DNS pointing to `traefik.k3s.nf.lab`.
-- Service `mailgallows-svc` is of type `LoadBalancer` (port 5000, no fixed
-  IP; it had `10.0.1.103` on 2026-12-08), so the app is also reachable
-  without the Ingress.
+- Service `mailgallows-svc` is `ClusterIP` (port 5000): reach the app through
+  the Ingress. Rspamd calls it at `mailgallows-svc.mail.svc.cluster.local`.
+  (It was a `LoadBalancer` on `10.0.1.103` until 2026-12-08.)
