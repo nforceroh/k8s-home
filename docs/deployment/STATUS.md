@@ -26,18 +26,13 @@ Argo CD adopted the running release with no changes: Application `openbao` is
 Synced and Healthy, `openbao-0` did not restart, the ClusterSecretStore `openbao`
 is Valid, and `data-openbao-0` is still bound to the same volume.
 
-Left to do by hand:
-
-1. Remove the old Helm history: `kubectl delete secret -n tools -l owner=helm,name=openbao`.
-   Never run `helm uninstall openbao`: it would delete the StatefulSet.
-2. Optional: set the OpenBao PV reclaim policy to `Retain` (it is `Delete` now)
-   ([openbao readme](../../virt01/automated/openbao/readme.md)).
+The old Helm history is deleted and the PV reclaim policy is `Retain`. Never run
+`helm uninstall openbao`: Argo CD owns the release now.
 
 ## Waiting on a person (cluster changes)
 
-- **Leftovers cleanup.** The commands are in CHECKLIST section 5 (prometheus-operator
-  ClusterRole, ClusterRoleBinding and ServiceAccount, the `ai/audiomuse-ai-config`
-  SealedSecret and the `minecraft` ApplicationSet).
+- **Leftovers cleanup.** Three left (CHECKLIST section 5): the `prometheus-operator`
+  ClusterRole and ServiceAccount, and the `ai/audiomuse-ai-config` SealedSecret.
 - **pgadmin.** Helm marks revision 4 as failed although the rollout succeeded.
   Re-run the `helm upgrade` from its readme to mark it deployed.
 - **Seerr backup.** Confirm a backup now contains `media/seerr-pvc` (command in CHECKLIST section 5).

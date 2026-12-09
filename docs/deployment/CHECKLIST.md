@@ -85,7 +85,7 @@ stays for what has to exist before OpenBao is running.
 - [ ] Confirm which secrets stay sealed. Sealed in git on 2026-12-08: Velero
       `cf-credentials`, cert-manager `tsig`, smallstep (4 files), and the manual
       `poweradmin-config`. Deluge's unused `wg-config` was removed (2026-12-08;
-      delete the live SealedSecret with `kubectl delete sealedsecret wg-config -n torrent`). OpenBao's own
+      live SealedSecret also gone). OpenBao's own
       `openbao-static-seal` and `openbao-bootstrap` are created by hand
 - [x] `ClusterSecretStore` `openbao` with Kubernetes auth (role `eso`, read-only);
       setup in `virt01/automated/operators/external-secrets/readme.md`
@@ -114,9 +114,9 @@ stays for what has to exist before OpenBao is running.
       to the live release, so adoption changes nothing. PVC deletion stays manual only
   - [x] After merging: Application `openbao` Synced/Healthy, pod not restarted
         (`kubectl get pod -n tools openbao-0` age unchanged), store Valid (2026-12-08)
-  - [ ] Then remove the old Helm history: `kubectl delete secret -n tools -l owner=helm,name=openbao`
+  - [x] Then remove the old Helm history: `kubectl delete secret -n tools -l owner=helm,name=openbao` (2026-12-08)
         (never `helm uninstall openbao`: it would delete the StatefulSet)
-  - [ ] Optional: set the OpenBao PV reclaim policy to `Retain`
+  - [x] Optional: set the OpenBao PV reclaim policy to `Retain` (2026-12-08)
         (`kubectl get pvc -n tools data-openbao-0 -o jsonpath='{.spec.volumeName}'`)
 - [ ] Migrate app secrets one namespace at a time; remove each SealedSecret only
       after its ExternalSecret is synced. Argo CD apps: done (26 ExternalSecrets,
@@ -153,18 +153,19 @@ stays for what has to exist before OpenBao is running.
 - [x] Update the table in `virt01/automated/velero/readme.md` (F11) (checklist-pass-1); times are US Eastern, not UTC
 - [x] Seerr backups were empty: the schedule targeted namespace `torrent`, Seerr
       runs in `media` (F13) (checklist-pass-1)
-  - [ ] After merging, confirm a Seerr backup includes `media/seerr-pvc`:
+  - [ ] Confirm a Seerr backup includes `media/seerr-pvc` (schedule
+        `media-seerr-daily-local` exists, 06:30 ET, no run yet on 2026-12-08):
         `velero backup create --from-schedule media-seerr-daily-local --wait`,
         then `velero backup describe <name> --details`
 - [x] Delete `velero/scripts/create_schedule.sh` (made schedules outside Argo CD) (checklist-pass-1)
 - [ ] Leftovers in the cluster: owner decided 2026-12-08 to clean up.
-      `camera/scrypted-pvc` and `torrent/wg-config` are already gone. Run by hand:
+      `camera/scrypted-pvc`, `torrent/wg-config`, the `prometheus-operator`
+      ClusterRoleBinding and the `minecraft` ApplicationSet are gone (2026-12-08).
+      Still to run by hand:
       ```bash
-      kubectl delete clusterrolebinding prometheus-operator   # old bootstrap.sh run
-      kubectl delete clusterrole prometheus-operator
+      kubectl delete clusterrole prometheus-operator          # old bootstrap.sh run
       kubectl delete serviceaccount prometheus-operator -n default
       kubectl delete sealedsecret audiomuse-ai-config -n ai   # deprecated app
-      kubectl delete applicationset minecraft -n argocd       # appsconfigurator does not prune
       ```
 - [x] Calico was Degraded since 2026-09-06 (F14): fixed 2026-12-08 by removing the
       operator-defaulted `firstFound`; `tigerastatus calico` Available, IPv6 now enabled
