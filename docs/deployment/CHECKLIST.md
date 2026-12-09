@@ -80,10 +80,10 @@ repository plus `k8s-home-secrets` alone.
       data is in MariaDB, backed up to R2), so no schedule; minecraft, lidarr,
       picard and slskd stay without one
 - [x] Write a short readme for each kept manual app without one (22 readmes, 2026-12-08)
-- [ ] `torrent/deluge/maps/web.conf` holds the web UI password hash and salt
-      (`pwd_sha1`, `pwd_salt`) in plain text in this public repository (F1): change the
-      Deluge web password and move `web.conf` to OpenBao (an ExternalSecret mounted
-      in place of the ConfigMap)
+- [x] `torrent/deluge/maps/web.conf` holds the web UI password hash and salt
+      (`pwd_sha1`, `pwd_salt`) in this public repository (F1). Accepted risk
+      (2026-12-08): Deluge is only reachable internally. Note: the mounted
+      `*.conf.cm` copies are not read by Deluge; its real config is on `deluge-pvc`
 
 ## 4. Move secrets to OpenBao
 
