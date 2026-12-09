@@ -11,17 +11,36 @@ installation:
     # Explicitly binds Calico to your master IPv6 interface layout
     nodeAddressAutodetectionV6:
       interface: eno1.1000
+    # ipPools is an atomic list, so every field the operator defaults must be
+    # written here too. Otherwise the operator rewrites the list after each Argo CD
+    # apply, the Installation stays OutOfSync and self-heal loops (2026-12-08).
     ipPools:
       # Restores your functional IPv4 workload spaces
-      - cidr: 10.244.0.0/16
+      - name: default-ipv4-ippool
+        cidr: 10.244.0.0/16
+        blockSize: 26
         encapsulation: VXLANCrossSubnet
         natOutgoing: Enabled
         nodeSelector: all()
+        allowedUses:
+          - Workload
+          - Tunnel
+        assignmentMode: Automatic
+        disableBGPExport: false
+        disableNewAllocations: false
       # Restores your functional private IPv6 workload spaces
-      - cidr: fd00:244::/64
+      - name: default-ipv6-ippool
+        cidr: fd00:244::/64
+        blockSize: 122
         encapsulation: VXLANCrossSubnet
         natOutgoing: Enabled
         nodeSelector: all()
+        allowedUses:
+          - Workload
+          - Tunnel
+        assignmentMode: Automatic
+        disableBGPExport: false
+        disableNewAllocations: false
 
 # NOTE: the tigera-operator chart does not read calicoNode.env; this block has no
 # effect. IPv6 is enabled by nodeAddressAutodetectionV6 above (live since 2026-12-08,
