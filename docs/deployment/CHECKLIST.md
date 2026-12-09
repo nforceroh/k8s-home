@@ -79,7 +79,11 @@ repository plus `k8s-home-secrets` alone.
       (`tools-webhooked-*`, 05:20). mailgallows and relayer have no volume (relayer's
       data is in MariaDB, backed up to R2), so no schedule; minecraft, lidarr,
       picard and slskd stay without one
-- [ ] Write a short readme for each kept manual app without one
+- [x] Write a short readme for each kept manual app without one (22 readmes, 2026-12-08)
+- [ ] `torrent/deluge/maps/web.conf` holds the web UI password hash and salt
+      (`pwd_sha1`, `pwd_salt`) in plain text in this public repository (F1): change the
+      Deluge web password and move `web.conf` to OpenBao (an ExternalSecret mounted
+      in place of the ConfigMap)
 
 ## 4. Move secrets to OpenBao
 
