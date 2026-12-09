@@ -32,8 +32,7 @@ None.
   `pvc.yaml`; the PVC comes back with a Velero restore.
 - Velero schedules `torrent-prowlarr-daily-local` and
   `torrent-prowlarr-weekly-offsite-cfr2` (in
-  `virt01/automated/velero/templates/`). `velero-schedule.md` in this folder
-  is an old OpenShift (`openshift-adp`) schedule and is not used.
+  `virt01/automated/velero/templates/`).
 
 ## Access
 

@@ -75,7 +75,7 @@ already exist, usually restored by Velero or created from `k8s-home-secrets`.
 | tools/stepifi | yes | no | no | none | stepifi.k3s.nf.lab | readme |
 | tools/stirling-pdf | yes | no | no | PVCs `pdf-config`, `pdf-ocr` | stirling.k3s.nf.lab | readme |
 | torrent/deluge | yes | yes | yes | PVC `deluge-pvc` | deluge.k3s.nf.lab | readme |
-| torrent/prowlarr | yes | yes | yes | PVC `prowlarr-pvc` | prowlarr.k3s.nf.lab | velero-schedule.md |
+| torrent/prowlarr | yes | yes | yes | PVC `prowlarr-pvc` | prowlarr.k3s.nf.lab | readme |
 | torrent/slskd | yes | yes | no | ExternalSecret `slskd-config` (`secret/torrent/slskd`) | slskd.k3s.nf.lab | readme |
 
 `torrent/testing/` and `media/scripts/` are not apps. `torrent/namespace.yaml`
