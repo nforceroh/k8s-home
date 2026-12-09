@@ -165,5 +165,6 @@ stays for what has to exist before OpenBao is running.
       ```
 - [x] Calico was Degraded since 2026-09-06 (F14): fixed 2026-12-08 by removing the
       operator-defaulted `firstFound`; `tigerastatus calico` Available, IPv6 now enabled
-- [ ] Argo CD still reports `calico-operator` Installation/default OutOfSync (Healthy);
-      find the drifting field in the Argo CD UI diff (F14)
+- [x] `calico-operator` Installation/default OutOfSync loop: `ipPools` is an atomic list
+      and the operator re-added its defaults after every apply. Fixed 2026-12-08 (3eadb2a3)
+      by writing those fields in `values.yaml`; Synced, generation stable
