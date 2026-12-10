@@ -1,8 +1,11 @@
 # Firefox
 
 A Firefox browser running in a pod (`linuxserver/firefox`, KasmVNC web
-desktop), at [https://firefox.k3s.nf.lab](https://firefox.k3s.nf.lab). It is
-internal only (`nf-lab` issuer) and asks for a username and password.
+desktop), at [https://firefox.k3s.nf.lab](https://firefox.k3s.nf.lab) (`nf-lab` issuer,
+DNS to `traefik.k3s.nf.lab`) and publicly at
+[https://firefox.nforcer.com](https://firefox.nforcer.com)
+(`letsencrypt-production` issuer, DNS to `dual.nforcer.com`). Both ask for a
+username and password.
 
 The browser runs inside the cluster, so it can reach internal `*.nf.lab`
 addresses and anything else the cluster network can. Anyone who can log in
@@ -37,10 +40,14 @@ bao kv put secret/tools/firefox \
 
 ## 2. Deploy
 
+Argo CD manages this app (`tools` ApplicationSet, path
+`virt01/automated/tools/firefox`), so merging to `main` deploys it. Store the
+credentials first (step 1). The ExternalSecret refreshes hourly; to pick up a
+changed entry at once:
+
 ```bash
-kubectl apply -k "$HOME/repositories/k8s-home/virt01/manual/tools/firefox"
 kubectl annotate externalsecret firefox-config -n tools force-sync="$(date +%s)" --overwrite
-kubectl wait -n tools --for=condition=Ready externalsecret/firefox-config --timeout=2m
+kubectl get application firefox -n argocd
 kubectl rollout status -n tools deploy/firefox --timeout=5m
 kubectl wait -n tools --for=condition=Ready certificate/firefox-tls --timeout=5m
 ```
@@ -51,6 +58,10 @@ If the pod started before the new keys reached the Secret, it shows
 
 ## Notes
 
-- No public Ingress. Do not add one: the only protection is basic auth.
+- **Public exposure.** `firefox.nforcer.com` gives anyone on the internet a
+  login prompt in front of a browser that sits inside the cluster network.
+  Basic auth is the only protection: use a long random `PASSWORD`, and note
+  there is no lockout or two-factor. To close it, delete `firefox-ext-ingress`
+  from `ingress.yaml`; Argo CD prunes it.
 - Upgrade by changing the image tag; the profile on the PVC is kept.
 - No Velero schedule. Losing the volume only loses the browser profile.
