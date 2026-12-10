@@ -9,7 +9,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 50Gi
+      storage: 300Gi
   volumeMode: Filesystem
 ---
 apiVersion: v1

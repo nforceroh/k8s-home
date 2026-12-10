@@ -25,6 +25,5 @@ spec:
   tls:
   - hosts:
     - deluge.k3s.nf.lab
-    - deluge.nf.lab
     secretName: deluge-cert-tls
 

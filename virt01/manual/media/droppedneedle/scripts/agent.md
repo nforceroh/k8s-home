@@ -13,7 +13,7 @@ active development.
 ## Base URL
 
 ```
-https://droppedneedle.k3s.nf.lab
+https://music.k3s.nf.lab
 ```
 
 Only reachable from inside the home network / k3s cluster — not from an

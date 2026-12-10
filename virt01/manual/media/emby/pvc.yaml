@@ -2,11 +2,12 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: emby-pvc
-  namespace: torrent
+  namespace: media
 spec:
+  storageClassName: openebs-zfspv-lz4
   accessModes:
   - ReadWriteOnce
   resources:
     requests:
-      storage: 10Gi
+      storage: 35Gi
   volumeMode: Filesystem

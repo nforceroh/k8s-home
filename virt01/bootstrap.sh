@@ -7,6 +7,9 @@
 #                            (default: ~/repositories/k8s-home-secrets/sealed-secrets)
 #   SKIP_SEALED_KEY=1        continue without restoring the sealed-secrets key
 #                            (only for a throwaway test cluster: nothing in git will decrypt)
+#   ARGOCD_ADMIN_VALUES      Helm values with the Argo CD admin password hash
+#                            (default: ~/repositories/k8s-home-secrets/argocd/admin-password-values.yaml).
+#                            When missing, Argo CD generates a password in argocd-initial-admin-secret.
 set -euo pipefail
 
 cd "$(dirname "$0")"     # paths below are relative to virt01/
@@ -15,6 +18,7 @@ cd "$(dirname "$0")"     # paths below are relative to virt01/
 CALICO_VERSION=v3.32.1          # appsConfigurator-operators.yaml, calico-operator
 PROM_OPERATOR_VERSION=v0.95.2   # appVersion of kube-prometheus-stack (automated/monitoring)
 SEALED_SECRETS_KEY_DIR="${SEALED_SECRETS_KEY_DIR:-$HOME/repositories/k8s-home-secrets/sealed-secrets}"
+ARGOCD_ADMIN_VALUES="${ARGOCD_ADMIN_VALUES:-$HOME/repositories/k8s-home-secrets/argocd/admin-password-values.yaml}"
 
 echo "=== Bootstrap Argo CD on $(kubectl config current-context) ==="
 
@@ -104,13 +108,20 @@ for crd in applications.argoproj.io appprojects.argoproj.io applicationsets.argo
 done
 
 echo "=== Installing Argo CD ==="
+ARGOCD_VALUES=(--values argocd/values.yaml)
+if [[ -f "$ARGOCD_ADMIN_VALUES" ]]; then
+    ARGOCD_VALUES+=(--values "$ARGOCD_ADMIN_VALUES")
+else
+    echo "=== WARNING: $ARGOCD_ADMIN_VALUES not found; the admin password will be the generated one:" >&2
+    echo "    kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d" >&2
+fi
 helm dependency update argocd
 helm upgrade --install argocd ./argocd \
     -n argocd \
     --create-namespace \
     --wait \
     --timeout 300s \
-    --values argocd/values.yaml
+    "${ARGOCD_VALUES[@]}"
 
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=argocd-server -n argocd --timeout=120s
 

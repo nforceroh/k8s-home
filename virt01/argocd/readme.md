@@ -9,6 +9,7 @@ including a version bump merged by updatecli, does nothing until someone runs
 |---|---|
 | `Chart.yaml` | Wrapper chart. `dependencies[0].version` is the upstream [argo-cd chart](https://github.com/argoproj/argo-helm/tree/main/charts/argo-cd) version |
 | `values.yaml` | Values for the upstream chart (under `argo-cd:`) |
+| `~/repositories/k8s-home-secrets/argocd/admin-password-values.yaml` | **Private repo.** The `admin` password hash and its mtime. Pass it as a second `-f` to every `helm upgrade` and `helm template`: without it the release drops the admin password |
 | `templates/` | AppProject `argocd-virt01`, the `appsconfigurator` Application, cluster and OCI repo Secrets, alert rules |
 | `updatecli.yaml` | Monthly patch bumps of the upstream chart, opened as pull requests |
 
@@ -34,6 +35,8 @@ the cluster until step 5.
 ```bash
 git switch main && git pull
 CHART=virt01/argocd
+ADMIN_VALUES=~/repositories/k8s-home-secrets/argocd/admin-password-values.yaml   # private repo
+test -f $ADMIN_VALUES || echo "missing $ADMIN_VALUES: pull k8s-home-secrets first"
 helm dependency build $CHART
 ```
 
@@ -60,10 +63,19 @@ ServiceMonitor and PrometheusRule objects, as the real upgrade will:
 
 ```bash
 norm() { python3 -c 'import sys,yaml; print(yaml.safe_dump(yaml.safe_load(sys.stdin), sort_keys=True))'; }
-diff -u <(helm get values argocd -n argocd -o yaml | norm) <(norm < $CHART/values.yaml)
+# merge FILE...: deep-merge YAML files in order, as helm does with several -f
+merge() { python3 -c 'import sys,yaml
+def m(a,b):
+    for k,v in b.items(): a[k]=m(a[k],v) if isinstance(v,dict) and isinstance(a.get(k),dict) else v
+    return a
+r={}
+for f in sys.argv[1:]: r=m(r,yaml.safe_load(open(f)) or {})
+print(yaml.safe_dump(r))' "$@"; }
+diff -u <(helm get values argocd -n argocd -o yaml | norm) \
+        <(merge $CHART/values.yaml $ADMIN_VALUES | norm)
 
 diff -u <(helm get manifest argocd -n argocd) \
-        <(helm template argocd $CHART -n argocd -f $CHART/values.yaml \
+        <(helm template argocd $CHART -n argocd -f $CHART/values.yaml -f $ADMIN_VALUES \
             --api-versions monitoring.coreos.com/v1) | less
 ```
 
@@ -74,7 +86,7 @@ Look closely at anything **removed**, at RBAC, and at the `argocd-cm` and
 **5. Upgrade.**
 
 ```bash
-helm upgrade argocd $CHART -n argocd -f $CHART/values.yaml --wait --timeout 10m
+helm upgrade argocd $CHART -n argocd -f $CHART/values.yaml -f $ADMIN_VALUES --wait --timeout 10m
 ```
 
 The chart also upgrades the Argo CD CRDs (`crds.install: true`). Applications

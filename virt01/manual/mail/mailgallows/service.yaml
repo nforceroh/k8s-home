@@ -5,7 +5,7 @@ metadata:
   labels:
     app: mailgallows
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - port: 5000
       protocol: TCP

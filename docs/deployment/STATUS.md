@@ -7,68 +7,48 @@ is [CHECKLIST.md](CHECKLIST.md); this file says what is in flight.
 ## Resume on another machine
 
 ```bash
-cd ~/repositories/k8s-home
-git fetch origin
-git checkout openbao-argocd && git pull   # all work so far, includes argocd-upgrade-doc
+cd ~/repositories/k8s-home   # ~/gitdev/k8s-home on the laptop
+git checkout main && git pull
 ```
 
-Then start with **Next: merge `openbao-argocd`** below. Nothing is running in the
-background, and every change is committed and pushed. The live cluster changes
-made so far are the Calico fix (F14) and the pgadmin `Recreate` upgrade.
+All work is on `main`. Nothing is running in the background, and every change is
+committed and pushed. The live cluster changes made so far are the Calico fix
+(F14), the pgadmin `Recreate` upgrade and the Argo CD adoption of OpenBao.
 
 ## Branches
 
-| Branch | State | Contents |
-| --- | --- | --- |
-| `main` | pushed | Runbook, checklist, OpenBao/ESO migration (26 ExternalSecrets), Velero fixes, bootstrap rewrite |
-| `argocd-upgrade-doc` | pushed, **not merged** | `virt01/argocd/readme.md`: manual Argo CD upgrade procedure and log (v3.6.3) |
-| `openbao-argocd` | pushed, **not merged** | Includes `argocd-upgrade-doc`, plus: OpenBao moved to `virt01/automated/openbao` under Argo CD, this file, checklist updates, finding F14 |
+`openbao-argocd` (which included `argocd-upgrade-doc`) was fast-forwarded into
+`main` on 2026-12-08. Both branches are fully merged and can be deleted.
 
-Merging `openbao-argocd` into `main` also merges `argocd-upgrade-doc`.
+## Done: OpenBao under Argo CD (2026-12-08)
 
-## Next: merge `openbao-argocd`
+Argo CD adopted the running release with no changes: Application `openbao` is
+Synced and Healthy, `openbao-0` did not restart, the ClusterSecretStore `openbao`
+is Valid, and `data-openbao-0` is still bound to the same volume.
 
-Merging makes Argo CD adopt the running OpenBao release. Checked before the
-push: the Argo CD render is identical to the live Helm manifest (9 objects, no
-differences), so nothing should be recreated. The PVC `data-openbao-0` is not
-tracked by Argo CD, and the StatefulSet retains it.
-
-After the merge:
-
-1. `kubectl get application openbao -n argocd`: Synced and Healthy.
-2. `kubectl get pod -n tools openbao-0`: the age has not reset, and
-   `kubectl get clustersecretstore openbao` is Valid.
-3. Remove the old Helm history: `kubectl delete secret -n tools -l owner=helm,name=openbao`.
-   Never run `helm uninstall openbao`: it would delete the StatefulSet.
-4. Optional: set the OpenBao PV reclaim policy to `Retain`
-   ([openbao readme](../../virt01/automated/openbao/readme.md)).
+The old Helm history is deleted and the PV reclaim policy is `Retain`. Never run
+`helm uninstall openbao`: Argo CD owns the release now.
 
 ## Waiting on a person (cluster changes)
 
-- **Leftovers cleanup.** The commands are in CHECKLIST section 5 (prometheus-operator
-  ClusterRole, ClusterRoleBinding and ServiceAccount, the `ai/audiomuse-ai-config`
-  SealedSecret and the `minecraft` ApplicationSet).
-- **Calico.** The Degraded status is fixed (2026-12-08, F14), and IPv6 is now on for new
-  pods. Argo CD still shows Installation/default OutOfSync. Check the diff in the UI.
 - **pgadmin.** Helm marks revision 4 as failed although the rollout succeeded.
-  Re-run the `helm upgrade` from its readme to mark it deployed.
-- **Seerr backup.** Confirm a backup now contains `media/seerr-pvc` (command in CHECKLIST section 5).
-- **Arr MCP.** Start it in VS Code, then delete `k8s-home-secrets/misc/mcp/arr-mcp.env`.
-- **Argo CD admin password.** Change it, and record where the plaintext is kept (runbook TODO).
+  Re-run the `helm upgrade` from its readme to mark it deployed (later).
+- **Arr MCP.** Skipped for now. When done, delete `k8s-home-secrets/misc/mcp/arr-mcp.env`.
 
 ## Decisions made on 2026-12-08
 
 - The stopped manual apps, the AI agents and the aurral/lidarr Velero schedules
-  stay as they are.
+  stay as they are. poweradmin moved to `virt01/deprecated/`.
 - OpenBao is managed by Argo CD. The PVC is deleted by hand only.
 - Calico fixed live (F14). The operator rolled `calico-node`, and IPv6 is now enabled.
+  The Installation OutOfSync loop is fixed too (`ipPools` defaults written in values, 3eadb2a3).
 - Frigate's ONVIF password stays in values, because Frigate cannot read it from a
-  variable.
+  variable. Frigate restarts on `frigate-config` changes through Reloader.
+- Argo CD admin password changed; its hash lives in the private repo; the owner
+  knows the plaintext. No git history purge.
+- Velero: webhooked added; mailgallows and relayer need none (no volume).
+  Home Assistant is restored from its own backup menu.
 
 ## Still open (no rush)
 
-- Restore order and Home Assistant restore notes in the runbook (TODO(owner)).
-- Decide whether to purge Talos history.
-- Run a rebuild test on a throwaway VM.
-- Write a readme for each manual app that has none.
-- Add Velero schedules where wanted (F11).
+- Run a rebuild test on a throwaway VM (deferred).

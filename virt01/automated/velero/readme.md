@@ -10,7 +10,7 @@ Each file contains two `Schedule` resources:
 - **Daily local** - 7-day retention (168h), runs daily at staggered times
 - **Weekly offsite** - 30-day retention (720h), runs weekly (Wednesday) with `snapshotMoveData: true` for offsite copy
 
-## Current Schedules (23 apps, 46 schedules)
+## Current Schedules (24 apps, 48 schedules)
 
 Times are US Eastern (`CRON_TZ=America/New_York`). Daily backups are kept 7 days
 (`168h`); weekly offsite copies 30 days (`720h`). Generated from
@@ -39,6 +39,7 @@ Helm renders every subfolder of `templates/`, including `templates/deprecated/`.
 | tools | `app=kms` | 05:00 | Wed 05:00 |
 | tools | `app=lubelog` | 05:10 | Wed 05:10 |
 | tools | `app.kubernetes.io/name=openbao` | 05:30 | Wed 05:30 |
+| tools | `app=webhooked` (manual app) | 05:20 | Wed 05:20 |
 | torrent | `app=deluge` | 06:10 | Wed 06:10 |
 | torrent | `app=prowlarr` | 06:40 | Wed 06:40 |
 | media | `app=lidarr` (in `templates/deprecated/`, still rendered) | 06:35 | Wed 06:35 |
