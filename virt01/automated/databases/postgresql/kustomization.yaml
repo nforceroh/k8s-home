@@ -10,7 +10,6 @@ namespace: databases
 resources:
   - pg-db-app-externalsecret.yaml
   - pg-db-superuser-externalsecret.yaml
-  - guacamole-db-app-externalsecret.yaml
   - cluster.yaml
 #   - backup-schedule.yaml
 

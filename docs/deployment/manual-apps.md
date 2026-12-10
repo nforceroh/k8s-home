@@ -71,7 +71,7 @@ already exist, usually restored by Velero or created from `k8s-home-secrets`.
 | minecraft/mines01 | yes | yes | no (readme describes one) | PVC `mines01-pvc` | none (TCP) | readme |
 | tools/webhooked | yes | yes | yes | none | webhooked.k3s.nf.lab | readme |
 | tools/adminer | yes | no | no | none | adminer.k3s.nf.lab | readme |
-| tools/guacamole | yes | no | no | ExternalSecret `guacamole-db-app` (`secret/databases/postgresql/guacamole`); CNPG Cluster `databases/guacamole-db` (Argo CD, `postgresql` app); apply `external/` after replacing `guacadmin` | guacamole.k3s.nf.lab, guacamole.nforcer.com | readme |
+| tools/firefox | yes | no | no | ExternalSecret `firefox-config` (`secret/tools/firefox`); PVC `firefox-config` | firefox.k3s.nf.lab | readme |
 | tools/stepifi | yes | no | no | none | stepifi.k3s.nf.lab | readme |
 | tools/stirling-pdf | yes | no | no | PVCs `pdf-config`, `pdf-ocr` | stirling.k3s.nf.lab | readme |
 | torrent/deluge | yes | yes | yes | PVC `deluge-pvc` | deluge.k3s.nf.lab | readme |

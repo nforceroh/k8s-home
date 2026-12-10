@@ -1,0 +1,56 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: firefox-ingress
+  namespace: tools
+  annotations:
+    cert-manager.io/cluster-issuer: nf-lab
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    external-dns.kubernetes.io/target: traefik.k3s.nf.lab
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: firefox.k3s.nf.lab
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: firefox-svc
+                port:
+                  number: 3000
+  tls:
+    - hosts:
+        - firefox.k3s.nf.lab
+      secretName: firefox-tls
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: firefox-ext-ingress
+  namespace: tools
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    external-dns.kubernetes.io/target: dual.nforcer.com
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: firefox.nforcer.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: firefox-svc
+                port:
+                  number: 3000
+  tls:
+    - hosts:
+        - firefox.nforcer.com
+      secretName: firefox-ext-tls

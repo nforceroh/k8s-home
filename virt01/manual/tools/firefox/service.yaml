@@ -1,0 +1,13 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: firefox-svc
+  labels:
+    app: firefox
+spec:
+  ports:
+    - name: web
+      port: 3000
+      targetPort: web
+  selector:
+    app: firefox

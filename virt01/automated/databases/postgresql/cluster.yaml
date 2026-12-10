@@ -21,24 +21,3 @@ spec:
       owner: app
       secret:
         name: pg-db-app
-
----
-# Dedicated database for Guacamole (virt01/manual/tools/guacamole), which
-# loads its own schema on first start. Reached at guacamole-db-rw.databases.svc.
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
-  name: guacamole-db
-spec:
-  instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
-  storage:
-    size: 2Gi
-  # Guacamole only needs its owner role; no postgres superuser login.
-  enableSuperuserAccess: false
-  bootstrap:
-    initdb:
-      database: guacamole
-      owner: guacamole
-      secret:
-        name: guacamole-db-app

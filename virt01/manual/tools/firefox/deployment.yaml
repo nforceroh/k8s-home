@@ -1,0 +1,76 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: firefox
+  labels:
+    app: firefox
+spec:
+  replicas: 1
+  # One pod at a time: the profile on the volume cannot be shared.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: firefox
+  template:
+    metadata:
+      labels:
+        app: firefox
+    spec:
+      serviceAccountName: firefox-sa
+      automountServiceAccountToken: false
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: firefox-config
+        # Firefox crashes tabs with the default 64Mi /dev/shm.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+      containers:
+        - name: firefox
+          image: harbor.nf.lab/proxy.docker.io/linuxserver/firefox:version-1162.0build1-1xtradeb1.2404.1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PUID
+              value: "1000"
+            - name: PGID
+              value: "1000"
+            - name: TZ
+              value: America/New_York
+            # HTTP basic auth in front of the web desktop.
+            - name: CUSTOM_USER
+              valueFrom:
+                secretKeyRef:
+                  name: firefox-config
+                  key: CUSTOM_USER
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: firefox-config
+                  key: PASSWORD
+          ports:
+            - name: web
+              containerPort: 3000
+          readinessProbe:
+            tcpSocket:
+              port: web
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: web
+            initialDelaySeconds: 90
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: shm
+              mountPath: /dev/shm
