@@ -2,6 +2,12 @@
 
 This cluster is named `pg-db` and runs in namespace `databases`.
 
+The same app also defines `guacamole-db`, a separate single-instance cluster
+used only by Guacamole (`virt01/manual/tools/guacamole`). Its owner
+credentials come from OpenBao `secret/databases/postgresql/guacamole` through
+the `guacamole-db-app` ExternalSecret; superuser access is disabled. The
+steps below are written for `pg-db`; substitute `guacamole-db` where needed.
+
 CloudNativePG creates Kubernetes Secrets with credentials.
 
 ## Password create using sealed secrets

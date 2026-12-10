@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tools
+
+labels:
+  - pairs:
+      app: guacamole
+
+# Internal only. The public nforcer.com Ingress is in ./external and is
+# applied separately, after the default admin is replaced (see readme.md).
+resources:
+  - serviceaccount.yaml
+  - guacamole-db-externalsecret.yaml
+  - guacd.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml

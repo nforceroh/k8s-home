@@ -1,0 +1,62 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: guacd
+  labels:
+    app: guacamole
+    component: guacd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: guacamole
+      component: guacd
+  template:
+    metadata:
+      labels:
+        app: guacamole
+        component: guacd
+    spec:
+      serviceAccountName: guacamole-sa
+      automountServiceAccountToken: false
+      containers:
+        - name: guacd
+          image: harbor.nf.lab/proxy.docker.io/guacamole/guacd:1.6.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: GUACD_LOG_LEVEL
+              value: info
+          ports:
+            - name: guacd
+              containerPort: 4822
+          readinessProbe:
+            tcpSocket:
+              port: guacd
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: guacd
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: guacd-svc
+  labels:
+    app: guacamole
+    component: guacd
+spec:
+  ports:
+    - name: guacd
+      port: 4822
+      targetPort: guacd
+  selector:
+    app: guacamole
+    component: guacd
