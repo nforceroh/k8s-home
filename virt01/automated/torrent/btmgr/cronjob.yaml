@@ -5,7 +5,7 @@ metadata:
   name: btmgr
   namespace: torrent
 spec:
-  schedule: "0 * * * *"          # hourly
+  schedule: "0 0 * * *"          # daily at midnight
   concurrencyPolicy: Forbid       # never overlap runs (single SQLite writer)
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
