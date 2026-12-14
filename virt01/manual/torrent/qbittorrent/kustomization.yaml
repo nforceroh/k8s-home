@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app: qbittorrent
+
+namespace: torrent
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - serviceaccount.yaml
+  - ingress.yaml
+#   - networkpolicy.yaml # Blocks public peer IPs before vxlan encapsulation.
+#   - pvc.yaml # Comes back with a Velero restore once backed up; apply by hand for a fresh install.
+
+configMapGenerator:
+- name: qbittorrent-conf-cm
+  files:
+  - qBittorrent.conf=maps/qBittorrent.conf
+
+generatorOptions:
+  disableNameSuffixHash: true

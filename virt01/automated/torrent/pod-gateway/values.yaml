@@ -40,7 +40,8 @@ pod-gateway:
             FIREWALL_INPUT_PORTS: "8472"
             FIREWALL_OUTBOUND_SUBNETS: "10.244.0.0/16,10.96.0.0/12"
             # Allow inbound BitTorrent and Soulseek peer connections arriving on wg0.
-            FIREWALL_VPN_INPUT_PORTS: "20202,50300"
+            # 20203 is the qBittorrent test instance (see publicPorts below).
+            FIREWALL_VPN_INPUT_PORTS: "20202,20203,50300"
             # pod-gateway's own DNS server already owns :53 in the shared pod
             # netns and serves the routed clients, so gluetun's built-in DNS
             # server only fails to bind. Turn it off; gluetun then requires
@@ -123,6 +124,13 @@ pod-gateway:
       ports:
         - type: tcp
           port: 50300
+    - hostname: qbittorrent
+      IP: 12
+      ports:
+        - type: tcp
+          port: 20203
+        - type: udp
+          port: 20203
 
   settings:
     # Calico here installs only a single default route (no automatic

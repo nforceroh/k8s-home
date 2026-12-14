@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: qbittorrent-svc
+  labels:
+    app: qbittorrent
+spec:
+  ports:
+    - port: 8080
+      protocol: TCP
+      name: qbit-svc-port
+  selector:
+    app: qbittorrent

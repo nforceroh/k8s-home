@@ -1,0 +1,73 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: qbittorrent
+  labels:
+    app: qbittorrent
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: qbittorrent
+  template:
+    metadata:
+      labels:
+        app: qbittorrent
+      annotations:
+        backup.velero.io/backup-volumes-excludes: torrent
+        backup.velero.io/backup-volumes: qbittorrent-pv
+        # Opts this pod into the pod-gateway webhook (VPN egress routing).
+        setGateway: "true"
+    spec:
+      serviceAccountName: qbittorrent-sa
+      restartPolicy: Always
+      containers:
+        - name: qbittorrent
+          image: linuxserver/qbittorrent:amd64-5.3.1_v2.1.3-ls494
+          imagePullPolicy: Always
+          env:
+            - name: PUID
+              value: "3000"
+            - name: PGID
+              value: "3000"
+            - name: TZ
+              value: "America/New_York"
+            - name: WEBUI_PORT
+              value: "8080"
+            - name: TORRENTING_PORT
+              value: "20203"
+          ports:
+            - containerPort: 8080
+              name: qbit-port
+              protocol: TCP
+            - containerPort: 20203
+              name: qbit-tcp
+              protocol: TCP
+            - containerPort: 20203
+              name: qbit-udp
+              protocol: UDP
+          resources:
+            requests:
+              memory: 1Gi
+              cpu: 25m
+          volumeMounts:
+            - name: qbittorrent-pv
+              mountPath: /config
+            - name: torrent
+              mountPath: /data
+            - name: qbittorrent-config
+              mountPath: /config/qBittorrent/qBittorrent.conf.cm
+              subPath: qBittorrent.conf
+      volumes:
+        - name: qbittorrent-pv
+          persistentVolumeClaim:
+            claimName: qbittorrent-pvc
+        - name: torrent
+          hostPath:
+            type: Directory
+            path: /mnt/hdd01/torrent
+        - name: qbittorrent-config
+          configMap:
+            name: qbittorrent-conf-cm
