@@ -15,10 +15,5 @@ resources:
 #   - networkpolicy.yaml # Blocks public peer IPs before vxlan encapsulation.
 #   - pvc.yaml # Comes back with a Velero restore once backed up; apply by hand for a fresh install.
 
-configMapGenerator:
-- name: qbittorrent-conf-cm
-  files:
-  - qBittorrent.conf=maps/qBittorrent.conf
-
 generatorOptions:
   disableNameSuffixHash: true

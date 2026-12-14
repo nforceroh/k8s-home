@@ -1,7 +1,7 @@
 # qBittorrent (test)
 
 qBittorrent is a BitTorrent client (image
-`linuxserver/qbittorrent:amd64-5.3.1_v2.1.3-ls494`) deployed side by side
+`linuxserver/qbittorrent:latest`) deployed side by side
 with Deluge for comparison. It runs in the `torrent` namespace and is
 managed by hand, outside Argo CD.
 
@@ -24,14 +24,12 @@ kubectl apply -k virt01/manual/torrent/qbittorrent
 kubectl rollout status deploy/qbittorrent -n torrent
 ```
 
-The Deployment uses `strategy: Recreate`. `maps/qBittorrent.conf` becomes
-ConfigMap `qbittorrent-conf-cm`, mounted directly over
-`/config/qBittorrent/qBittorrent.conf` (the image only seeds that file when
-it is absent, so a `.cm` sidecar mount would never be read). qBittorrent
-rewrites the file on exit, so WebUI changes persist on the PVC until the
-pod restarts, when the ConfigMap version wins again — treat
-`maps/qBittorrent.conf` as the source of truth for the seeded settings
-(interface, port, download paths) and change the rest in the WebUI.
+The Deployment uses `strategy: Recreate`. There is no ConfigMap mount:
+`qBittorrent.conf` lives writable on the PVC, so WebUI settings and the
+admin password persist across restarts. On a fresh PVC the image seeds
+defaults (`/downloads/` paths, which do not exist here) — set the save
+paths in the WebUI on first start (see Storage) and confirm
+`Session\Interface=vxlan0` and `Session\Port=20203` survived seeding.
 
 ## First login
 
@@ -57,8 +55,8 @@ forward `20203` (TCP+UDP), wired in
 `virt01/automated/torrent/pod-gateway/values.yaml` (`publicPorts` +
 `FIREWALL_VPN_INPUT_PORTS`). Deluge keeps `172.16.0.10` / `20202`. If
 TorGuard assigns a different forward port, change it in all three places:
-pod-gateway values, `TORRENTING_PORT` here, and
-`Session\Port` in `maps/qBittorrent.conf`.
+pod-gateway values, `TORRENTING_PORT` here, and `Session\Port` in the
+WebUI (persisted on the PVC).
 
 ## Secrets
 
@@ -69,11 +67,10 @@ the PVC config (see First login).
 
 - PVC `qbittorrent-pvc` (`/config`). The Kustomization does not include
   `pvc.yaml`; apply it by hand for a fresh install.
-- Host path `/mnt/hdd01/torrent` (`/data`), but only the `qbittorrent/`
-  subdirectories: incomplete in `/data/qbittorrent/work`, completed in
-  `/data/qbittorrent/done`. Deluge keeps `/data/work` and `/data/done`, so
-  the two clients never fight over the same files and Radarr/Sonarr are
-  unaffected. Velero skips the host path.
+- Host path `/mnt/hdd01/torrent` (`/data`): incomplete in `/data/work`,
+  completed in `/data/done` (set in the WebUI; the same directories Deluge
+  uses — do not run both clients on the same torrent at once). Velero
+  skips the host path.
 - No Velero schedule yet; add one next to Deluge's in
   `virt01/automated/velero/templates/` if the test becomes permanent.
 
