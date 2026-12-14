@@ -58,7 +58,7 @@ spec:
             - name: torrent
               mountPath: /data
             - name: qbittorrent-config
-              mountPath: /config/qBittorrent/qBittorrent.conf.cm
+              mountPath: /config/qBittorrent/qBittorrent.conf
               subPath: qBittorrent.conf
       volumes:
         - name: qbittorrent-pv

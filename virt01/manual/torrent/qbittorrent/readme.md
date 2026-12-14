@@ -25,11 +25,13 @@ kubectl rollout status deploy/qbittorrent -n torrent
 ```
 
 The Deployment uses `strategy: Recreate`. `maps/qBittorrent.conf` becomes
-ConfigMap `qbittorrent-conf-cm`, mounted at
-`/config/qBittorrent/qBittorrent.conf.cm`. The image copies it to
-`/config/qBittorrent/qBittorrent.conf` on first start only, so later edits
-to `maps/qBittorrent.conf` do not reach a running install — change settings
-in the WebUI, or delete the PVC copy and restart.
+ConfigMap `qbittorrent-conf-cm`, mounted directly over
+`/config/qBittorrent/qBittorrent.conf` (the image only seeds that file when
+it is absent, so a `.cm` sidecar mount would never be read). qBittorrent
+rewrites the file on exit, so WebUI changes persist on the PVC until the
+pod restarts, when the ConfigMap version wins again — treat
+`maps/qBittorrent.conf` as the source of truth for the seeded settings
+(interface, port, download paths) and change the rest in the WebUI.
 
 ## First login
 
@@ -44,8 +46,9 @@ password is generated on every start.
 The pod has the `setGateway: "true"` annotation, so the pod-gateway webhook
 routes its traffic through the VPN (the namespace needs the
 `routed-gateway: "true"` label). `qBittorrent.conf` sets
-`Session\Interface=vxlan0`, which pins both the listen and outgoing
-interfaces to the tunnel (the Deluge `vxlan0` equivalent). `networkpolicy.yaml`
+`BitTorrent/Session\Interface=vxlan0`, which pins both the listen and
+outgoing interfaces to the tunnel (the Deluge `vxlan0` equivalent).
+`networkpolicy.yaml`
 is commented out in the Kustomization: it blocks public peer IPs before
 VXLAN encapsulation.
 
@@ -55,7 +58,7 @@ forward `20203` (TCP+UDP), wired in
 `FIREWALL_VPN_INPUT_PORTS`). Deluge keeps `172.16.0.10` / `20202`. If
 TorGuard assigns a different forward port, change it in all three places:
 pod-gateway values, `TORRENTING_PORT` here, and
-`Connection\PortRangeMin/Max` in `maps/qBittorrent.conf`.
+`Session\Port` in `maps/qBittorrent.conf`.
 
 ## Secrets
 

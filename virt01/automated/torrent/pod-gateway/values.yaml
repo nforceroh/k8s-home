@@ -29,7 +29,10 @@ pod-gateway:
           dependsOn: main
           image:
             repository: ghcr.io/qdm12/gluetun
-            tag: latest
+            # Pinned: the 2026-12-13 "latest" build (commit e34bb5d, ~400
+            # commits past v3.41.3) entered a WireGuard handshake restart
+            # loop on 2026-12-14. Revisit when a newer stable is released.
+            tag: v3.41.3
           env:
             VPN_SERVICE_PROVIDER: custom
             VPN_TYPE: wireguard
