@@ -4,7 +4,7 @@ kind: Kustomization
 namespace: monitoring
 
 resources:
-  - daemonset.yaml
+  - deployment.yaml
   - service.yaml
   - serviceaccount.yaml
   - servicemonitor.yaml

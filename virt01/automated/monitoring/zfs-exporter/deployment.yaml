@@ -1,11 +1,12 @@
 apiVersion: apps/v1
-kind: DaemonSet
+kind: Deployment
 metadata:
   name: zfs-exporter
   labels:
     app.kubernetes.io/name: zfs-exporter
     app.kubernetes.io/instance: zfs-exporter
 spec:
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: zfs-exporter
@@ -17,6 +18,8 @@ spec:
         app.kubernetes.io/instance: zfs-exporter
     spec:
       serviceAccountName: zfs-exporter
+      nodeSelector:
+        kubernetes.io/hostname: virt01
       containers:
         - name: zfs-exporter
           image: ghcr.io/pdf/zfs_exporter:v2
