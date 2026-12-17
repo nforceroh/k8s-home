@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: zfs-exporter
+  labels:
+    app.kubernetes.io/name: zfs-exporter
+    app.kubernetes.io/instance: zfs-exporter
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zfs-exporter
+      app.kubernetes.io/instance: zfs-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zfs-exporter
+        app.kubernetes.io/instance: zfs-exporter
+    spec:
+      serviceAccountName: zfs-exporter
+      containers:
+        - name: zfs-exporter
+          image: ghcr.io/pdf/zfs_exporter:v2
+          imagePullPolicy: IfNotPresent
+          args:
+            - --log.level=info
+            - --deadline=25s
+            - --collector.dataset-filesystem
+            - --properties.dataset-filesystem=available,logicalused,quota,referenced,used,usedbydataset,written
+            - --collector.dataset-snapshot
+            - --properties.dataset-snapshot=logicalused,referenced,used,written
+          ports:
+            - name: http
+              containerPort: 9134
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+              scheme: HTTP
+            periodSeconds: 10
+            timeoutSeconds: 1
+            successThreshold: 1
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+              scheme: HTTP
+            periodSeconds: 10
+            timeoutSeconds: 1
+            successThreshold: 1
+            failureThreshold: 3
+          volumeMounts:
+            - name: host-root
+              mountPath: /host
+              readOnly: true
+              mountPropagation: HostToContainer
+      volumes:
+        - name: host-root
+          hostPath:
+            path: /
+            type: Directory
