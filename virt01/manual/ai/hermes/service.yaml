@@ -6,7 +6,11 @@ spec:
   selector:
     app: hermes
   ports:
-  - port: 8080
-    targetPort: 8080
+  - name: api-server
+    port: 8642
+    targetPort: 8642
     protocol: TCP
-    name: http
+  - name: dashboard
+    port: 9119
+    targetPort: 9119
+    protocol: TCP

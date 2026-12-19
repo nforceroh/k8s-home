@@ -22,11 +22,9 @@ kubectl create secret generic kubeopencode-secrets \
   --namespace=ai \
   --from-literal=openrouter-api-key=YOUR_OPENROUTER_API_KEY
 
-# Hermes secrets
-kubectl create secret generic hermes-secrets \
-  --namespace=ai \
-  --from-literal=openrouter-api-key=YOUR_OPENROUTER_API_KEY \
-  --from-literal=hass-token=YOUR_HASS_TOKEN
+# Hermes secrets: created by the External Secrets Operator from OpenBao
+# (hermes/hermes-secrets-externalsecret.yaml, secret/ai/hermes); do not
+# create this Secret by hand.
 
 # OpenCode secrets
 kubectl create secret generic opencode-secrets \

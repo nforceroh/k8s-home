@@ -4,7 +4,7 @@ metadata:
   name: hermes-config
 data:
   # OpenRouter free models
-  OPENROUTER_MODEL: "openai/gpt-4o-mini"
+  OPENROUTER_MODEL: "z-ai/glm-5.3:free"
   OPENROUTER_BASE_URL: "https://openrouter.ai/api/v1"
   # Local Ollama for high-volume log ingestion
   OLLAMA_URL: "http://ollama.ai.svc.cluster.local:11434"
@@ -22,3 +22,12 @@ data:
   # Email notifications
   SMTP_HOST: "postfix-svc.mail.svc.cluster.local"
   SMTP_FROM: "alerts@nf.lab"
+  # s6-overlay drops to this uid/gid after running its init as root
+  HERMES_UID: "1000"
+  HERMES_GID: "1000"
+  # Web dashboard on port 9119 (https://hermes.k3s.nf.lab); INSECURE skips
+  # OAuth, which Traefik and internal DNS stand in for
+  HERMES_DASHBOARD: "true"
+  HERMES_DASHBOARD_HOST: "0.0.0.0"
+  HERMES_DASHBOARD_PORT: "9119"
+  HERMES_DASHBOARD_INSECURE: "true"

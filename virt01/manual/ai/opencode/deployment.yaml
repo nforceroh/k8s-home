@@ -14,11 +14,27 @@ spec:
     spec:
       containers:
       - name: opencode
-        image: opencode/opencode:latest
+        image: ghcr.io/anomalyco/opencode:2.0.0
+        args:
+        - serve
+        - --hostname
+        - 0.0.0.0
+        - --port
+        - "4096"
+        ports:
+        - name: http
+          containerPort: 4096
+          protocol: TCP
         envFrom:
         - configMapRef:
             name: opencode-config
+        workingDir: /workspace
         env:
+        - name: OPENCODE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: opencode-secrets
+              key: opencode-password
         - name: OPENROUTER_API_KEY
           valueFrom:
             secretKeyRef:
@@ -32,6 +48,10 @@ spec:
         volumeMounts:
         - name: workspace
           mountPath: /workspace
+        - name: opencode-data
+          mountPath: /root/.local/share/opencode
+        - name: opencode-config
+          mountPath: /root/.config/opencode
         resources:
           requests:
             memory: "256Mi"
@@ -42,3 +62,9 @@ spec:
       volumes:
       - name: workspace
         emptyDir: {}
+      - name: opencode-data
+        persistentVolumeClaim:
+          claimName: opencode-data-pvc
+      - name: opencode-config
+        persistentVolumeClaim:
+          claimName: opencode-config-pvc

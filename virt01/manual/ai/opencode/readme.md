@@ -1,19 +1,17 @@
 # OpenCode
 
-OpenCode is an AI coding agent (image `opencode/opencode:latest`) that uses
-OpenRouter, Ollama and GitHub. The manifests set no namespace;
-`../create-secrets.sh` creates its Secret in `ai`. It is managed by hand,
-outside Argo CD.
+OpenCode is an AI coding agent (image `ghcr.io/anomalyco/opencode:2.0.0`) that
+uses OpenRouter, Ollama and GitHub. It runs the OpenCode web server in the
+`ai` namespace and is managed by hand, outside Argo CD.
 
 ## Status
 
-Not deployed. Owner decision 2026-12-08: keep as is. The Kustomization does
-not build because it lists `../namespaces.yaml`, which does not exist
-(`docs/deployment/CHECKLIST.md` section 3).
+Not deployed.
 
 ## Deploy
 
-After fixing the Kustomization and creating the Secret:
+After making sure `opencode-secrets` exists with `openrouter-api-key`,
+`github-token`, and `opencode-password`:
 
 ```bash
 kubectl kustomize virt01/manual/ai/opencode      # check it builds
@@ -22,13 +20,15 @@ kubectl apply -k virt01/manual/ai/opencode
 
 ## Dependencies and secrets
 
-- Secret `opencode-secrets` (keys `openrouter-api-key`, `github-token`),
-  created by hand as shown in `../create-secrets.sh`. There is no
-  ExternalSecret yet.
+- Secret `opencode-secrets` (keys `openrouter-api-key`, `github-token`,
+  `opencode-password`). Keep its values in the established secret-management
+  workflow; do not commit them here.
 - Calls OpenRouter and Ollama (`ollama.ai.svc.cluster.local:11434`).
 
 ## Storage and access
 
-The `/workspace` volume is an `emptyDir`, so its content is lost when the pod
-restarts. No PVC and no Velero schedule. No Ingress; ClusterIP Service
-`opencode` on port 8080.
+- OpenCode data and global config persist in `opencode-data-pvc` and
+  `opencode-config-pvc`. `/workspace` remains an `emptyDir`, so its content is
+  lost when the pod restarts.
+- No Velero schedule. No Ingress; ClusterIP Service `opencode` listens on
+  port 8080 and forwards to the web server on port 4096.
