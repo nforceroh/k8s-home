@@ -9,8 +9,7 @@ data:
   # Local Ollama for high-volume log ingestion
   OLLAMA_URL: "http://ollama.ai.svc.cluster.local:11434"
   OLLAMA_MODEL: "qwen3:8b"
-  # Home Assistant integration
-  HASS_URL: "http://ha-ui.home-assistant.svc.cluster.local:8123"
+
   # Monitoring settings
   MONITOR_INTERVAL: "30s"
   # Hardware monitoring
@@ -25,9 +24,11 @@ data:
   # s6-overlay drops to this uid/gid after running its init as root
   HERMES_UID: "1000"
   HERMES_GID: "1000"
-  # Web dashboard on port 9119 (https://hermes.k3s.nf.lab); INSECURE skips
-  # OAuth, which Traefik and internal DNS stand in for
+  # Web dashboard on port 9119 (https://hermes.k3s.nf.lab). A 0.0.0.0 bind requires
+  # an auth provider: HERMES_DASHBOARD_BASIC_AUTH_USERNAME/_PASSWORD come from
+  # the hermes-secrets Secret (secret/ai/hermes in OpenBao)
   HERMES_DASHBOARD: "true"
   HERMES_DASHBOARD_HOST: "0.0.0.0"
   HERMES_DASHBOARD_PORT: "9119"
-  HERMES_DASHBOARD_INSECURE: "true"
+  # Home Assistant tools may never list, read or control locks
+  HASS_ENTITY_DENYLIST: "lock.*"

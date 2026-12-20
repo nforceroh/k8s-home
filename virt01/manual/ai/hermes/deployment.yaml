@@ -4,6 +4,8 @@ metadata:
   name: hermes
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: hermes
@@ -12,6 +14,7 @@ spec:
       labels:
         app: hermes
     spec:
+      restartPolicy: Always
       # The image starts as root and drops privileges itself via s6-overlay
       # (see HERMES_UID/HERMES_GID in configmap.yaml); forcing runAsUser 1000
       # breaks its init sequence.
@@ -36,6 +39,7 @@ spec:
             - SETUID
             - SETGID
             - CHOWN
+            - FOWNER
         ports:
         - name: api-server
           containerPort: 8642
@@ -56,16 +60,36 @@ spec:
           valueFrom:
             secretKeyRef:
               name: hermes-secrets
-              key: hass-token
+              key: HASS_TOKEN
+        - name: HASS_URL
+          valueFrom:
+            secretKeyRef:
+              name: hermes-secrets
+              key: HASS_URL
+        - name: HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: hermes-secrets
+              key: HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+        - name: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: hermes-secrets
+              key: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+        - name: API_SERVER_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hermes-secrets
+              key: API_SERVER_KEY
         volumeMounts:
         - name: data
           mountPath: /opt/data
         resources:
           requests:
-            memory: "256Mi"
+            memory: "1Gi"
             cpu: "250m"
           limits:
-            memory: "1Gi"
+            memory: "4Gi"
             cpu: "1000m"
       volumes:
       - name: data
