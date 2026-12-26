@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arr-dashboard
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: arr-dashboard
+  template:
+    metadata:
+      labels:
+        app: arr-dashboard
+      annotations:
+        backup.velero.io/backup-volumes: arr-dashboard-config
+    spec:
+      serviceAccountName: arr-dashboard-sa
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 3000
+        runAsGroup: 3000
+        fsGroup: 3000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: arr-dashboard
+          image: khak1s/arr-dashboard:2.25.4@sha256:db55693b759bfbb7888f0cdff398d2335499be4584594612668167d97f8ec44f
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: TZ
+              value: America/New_York
+            - name: APP_URL
+              value: https://dash.k3s.nf.lab
+            - name: TRUST_PROXY
+              value: "true"
+            - name: COOKIE_SECURE
+              value: "true"
+            - name: WEBAUTHN_RP_ID
+              value: dash.k3s.nf.lab
+            - name: WEBAUTHN_ORIGIN
+              value: https://dash.k3s.nf.lab
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          startupProbe:
+            exec:
+              command: ["node", "/app/runtime-health.cjs", "check"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 186
+          livenessProbe:
+            exec:
+              command: ["node", "/app/runtime-health.cjs", "check"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["node", "/app/runtime-health.cjs", "check"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: arr-dashboard-config
+              mountPath: /config
+      volumes:
+        - name: arr-dashboard-config
+          persistentVolumeClaim:
+            claimName: arr-dashboard-pvc

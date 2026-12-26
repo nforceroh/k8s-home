@@ -73,9 +73,11 @@ already exist, usually restored by Velero or created from `k8s-home-secrets`.
 | tools/adminer | yes | no | no | none | adminer.k3s.nf.lab | readme |
 | tools/stepifi | yes | no | no | none | stepifi.k3s.nf.lab | readme |
 | tools/stirling-pdf | yes | no | no | PVCs `pdf-config`, `pdf-ocr` | stirling.k3s.nf.lab | readme |
+| torrent/arr-dashboard | yes | not checked | no | PVC `arr-dashboard-pvc` (created by Kustomization) | dash.k3s.nf.lab | readme |
 | torrent/deluge | yes | yes | yes | PVC `deluge-pvc` | deluge.k3s.nf.lab | readme |
 | torrent/qbittorrent | yes | no (test, deployed 2026-12-13) | no | PVC `qbittorrent-pvc` (apply `pvc.yaml` by hand on fresh install) | qbittorrent.k3s.nf.lab | readme |
 | torrent/prowlarr | yes | yes | yes | PVC `prowlarr-pvc` | prowlarr.k3s.nf.lab | readme |
+| torrent/qui | yes | no | no | PVC `qui-pvc` (created by Kustomization); host path `/mnt/hdd01/torrent` | qui.k3s.nf.lab | readme |
 | torrent/slskd | yes | yes | no | ExternalSecret `slskd-config` (`secret/torrent/slskd`) | slskd.k3s.nf.lab | readme |
 
 `torrent/testing/` and `media/scripts/` are not apps. `torrent/namespace.yaml`
