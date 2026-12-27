@@ -370,6 +370,222 @@ frigate:
           - rtsp://{FRIGATE_RTSP_USERNAME}:{FRIGATE_RTSP_PASSWORD}@10.40.1.151/h264Preview_01_sub
 
     cameras:
+      FrontPorch:
+        enabled: true
+        live:
+          streams:
+            main: rlc_520a_main_front_porch_browser
+            sub: rlc_520a_sub_front_porch
+        webui_url: http://10.40.1.148
+        ffmpeg:
+          inputs:
+            - path: rtsp://127.0.0.1:8554/rlc_520a_main_front_porch
+              input_args: preset-rtsp-restream
+              roles:
+                - record
+            - path: rtsp://127.0.0.1:8554/rlc_520a_sub_front_porch
+              input_args: preset-rtsp-restream
+              roles:
+                - detect
+        # motion:
+        #   mask: 
+        review:
+          alerts:
+            labels: []
+            required_zones:
+              - Porch_zone
+              - Driveway_zone
+              - Front_Yard_zone
+              - Front_Side_Yard_zone
+          detections:
+            required_zones:
+              - Porch_zone
+              - Driveway_zone
+              - Front_Yard_zone
+              - Front_Side_Yard_zone
+        objects:
+          track:
+            - person
+            - car
+            - cat
+            - dog
+          filters:
+            car:
+              mask:
+                - 0.76,0.277,0.19,0.175,0.192,0.142,0.263,0.12,0.266,0.008,0.783,0.002
+        record:
+          enabled: true
+        zones:
+          Porch_zone:
+            coordinates: 
+              0.935,0.476,0.975,0.277,0.8,0.222,0.782,0.365,0.044,0.994,0.808,0.994
+            loitering_time: 0
+            objects:
+              - person
+              - dog
+          Driveway_zone:
+            coordinates: 
+              0.674,0.436,0.75,0.377,0.762,0.255,0.66,0.225,0.226,0.16,0.113,0.203,0.481,0.276,0.49,0.397
+            loitering_time: 0
+            objects:
+              - car
+              - person
+            inertia: 3
+          Front_Yard_zone:
+            coordinates: 0.474,0.406,0.476,0.285,0.064,0.206,0.001,0.235,0.001,0.696
+            loitering_time: 0
+            objects: person
+          Front_Side_Yard_zone:
+            coordinates: 
+              0.234,0.156,0.358,0.122,0.66,0.159,0.661,0.121,0.772,0.14,0.763,0.254,0.675,0.23
+            loitering_time: 0
+            objects: person
+            inertia: 3
+        motion:
+          threshold: 30
+          contour_area: 10
+          improve_contrast: false
+          mask:
+            - 0,1,0.03,1,0.679,0.447,0.515,0.412,0.517,0.323,0.36,0.356,0.34,0.409,0,0.656
+            - 0.983,0.984,0.982,0.945,0.642,0.945,0.641,0.984
+            - 0.274,0,0.287,0.141,0.354,0.136,0.357,0
+            - 0.54,0.198,0.614,0.197,0.62,0.02,0.544,0.009    
+      GarageFront:
+        enabled: true
+        live:
+          streams:
+            main: reo_dual_main_garage
+            sub: reo_dual_sub_garage
+        webui_url: http://10.40.1.162
+        ffmpeg:
+          inputs:
+            - path: rtsp://127.0.0.1:8554/reo_dual_sub_garage
+              roles:
+                - detect
+                - audio
+            - path: rtsp://127.0.0.1:8554/reo_dual_main_garage
+              roles:
+                - record
+        motion:
+          threshold: 50
+          contour_area: 50
+          improve_contrast: true
+          mask:
+            - 0.127,0.438,0.274,0.28,0.439,0.193,0.618,0.218,0.746,0.271,0.863,0.56,0.89,0.229,0.959,0.176,0.969,0,0.169,0,0.106,0.311
+            - 0.993,0.983,0.992,0.93,0.788,0.922,0.788,0.979
+        review:
+          alerts:
+            labels: []
+          detections:
+            required_zones:
+              - Walkway_zone
+              - Driveway_zone
+              - Front_Yard_zone
+        #detect:
+        #  width: 1920 # Match the Duo sub-stream exactly
+        #  height: 576
+        #  fps: 7 # Match the camera's sub-stream FPS
+        # detect:
+        #   enabled: true
+        #   fps: 7
+        #   width: 1920
+        #   height: 576
+        #   stationary:
+        #     interval: 50
+        #     threshold: 50
+        objects:
+          track:
+            - person
+            - car
+            - cat
+            - dog
+          mask: 0.863,0.562,0.745,0.275,0.747,0,0.91,0
+        record:
+          enabled: true
+        zones:
+          Front_Yard_zone:
+            coordinates: 
+              0.253,0.738,0.531,0.201,0.405,0.208,0.274,0.29,0.125,0.445,0.136,0.536,0.189,0.489
+            loitering_time: 0
+            objects:
+              - person
+              - dog
+            inertia: 3
+          Driveway_zone:
+            coordinates: 0.173,0.868,0.192,1,0.545,1,0.617,0.21,0.532,0.185
+            loitering_time: 0
+            objects:
+              - car
+              - person
+            inertia: 3
+          Walkway_zone:
+            coordinates: 0.252,0.738,0.195,0.541,0.14,0.595,0.175,0.857
+            loitering_time: 0
+            objects:
+              - dog
+              - person
+            inertia: 3
+          FrontSideYard:
+            coordinates: 0.549,0.993,0.619,0.226,0.699,0.251,0.921,1
+            loitering_time: 0
+            inertia: 3
+      BackDoor:
+        enabled: true
+        live:
+          streams:
+            main: rlc_520a_main_back_door_browser
+            sub: rlc_520a_sub_back_door
+        webui_url: http://10.40.1.151
+        ffmpeg:
+          inputs:
+            - path: rtsp://127.0.0.1:8554/rlc_520a_main_back_door
+              input_args: preset-rtsp-restream
+              roles:
+                - record
+            - path: rtsp://127.0.0.1:8554/rlc_520a_sub_back_door
+              input_args: preset-rtsp-restream
+              roles:
+                - detect
+        #   mask: 
+        review:
+          alerts:
+            labels: []
+          detections:
+            required_zones: Back_porch_zone
+        # From the sub stream we have a resolution: 640x480, fps: 7, bitrate: 512
+        detect:
+          enabled: true
+          fps: 7
+          width: 640
+          height: 480
+          stationary:
+            interval: 50
+            threshold: 50
+        record:
+          enabled: true
+        objects:
+          track:
+            - person
+            - car
+            - cat
+            - dog
+          mask:
+            - 0.986,0.985,0.984,0.948,0.646,0.946,0.646,0.988
+            - 0.008,0.947,0.009,0.984,0.123,0.984,0.124,0.946
+        zones:
+          Back_porch_zone:
+            coordinates: 
+              0.904,0.986,0.638,0.846,0.852,0.122,1,0.154,0.994,0.494,0.995,0.606
+            loitering_time: 0
+            inertia: 3
+          Backyard_zone:
+            coordinates: 
+              0.363,0.998,0.901,1,0.629,0.836,0.807,0.263,0.071,0.29,0,0.344,0.002,0.995
+            loitering_time: 0
+        motion:
+          threshold: 62
+          contour_area: 23
+          improve_contrast: true
       LivingRoom:
         enabled: true
         live:
@@ -498,222 +714,7 @@ frigate:
                 - audio
         objects:
           mask: 0.966,0.981,0.967,0.931,0.673,0.93,0.675,0.979
-      GarageFront:
-        enabled: true
-        live:
-          streams:
-            main: reo_dual_main_garage
-            sub: reo_dual_sub_garage
-        webui_url: http://10.40.1.162
-        ffmpeg:
-          inputs:
-            - path: rtsp://127.0.0.1:8554/reo_dual_sub_garage
-              roles:
-                - detect
-                - audio
-            - path: rtsp://127.0.0.1:8554/reo_dual_main_garage
-              roles:
-                - record
-        motion:
-          threshold: 50
-          contour_area: 50
-          improve_contrast: true
-          mask:
-            - 0.127,0.438,0.274,0.28,0.439,0.193,0.618,0.218,0.746,0.271,0.863,0.56,0.89,0.229,0.959,0.176,0.969,0,0.169,0,0.106,0.311
-            - 0.993,0.983,0.992,0.93,0.788,0.922,0.788,0.979
-        review:
-          alerts:
-            labels: []
-          detections:
-            required_zones:
-              - Walkway_zone
-              - Driveway_zone
-              - Front_Yard_zone
-        #detect:
-        #  width: 1920 # Match the Duo sub-stream exactly
-        #  height: 576
-        #  fps: 7 # Match the camera's sub-stream FPS
-        # detect:
-        #   enabled: true
-        #   fps: 7
-        #   width: 1920
-        #   height: 576
-        #   stationary:
-        #     interval: 50
-        #     threshold: 50
-        objects:
-          track:
-            - person
-            - car
-            - cat
-            - dog
-          mask: 0.863,0.562,0.745,0.275,0.747,0,0.91,0
-        record:
-          enabled: true
-        zones:
-          Front_Yard_zone:
-            coordinates: 
-              0.253,0.738,0.531,0.201,0.405,0.208,0.274,0.29,0.125,0.445,0.136,0.536,0.189,0.489
-            loitering_time: 0
-            objects:
-              - person
-              - dog
-            inertia: 3
-          Driveway_zone:
-            coordinates: 0.173,0.868,0.192,1,0.545,1,0.617,0.21,0.532,0.185
-            loitering_time: 0
-            objects:
-              - car
-              - person
-            inertia: 3
-          Walkway_zone:
-            coordinates: 0.252,0.738,0.195,0.541,0.14,0.595,0.175,0.857
-            loitering_time: 0
-            objects:
-              - dog
-              - person
-            inertia: 3
-          FrontSideYard:
-            coordinates: 0.549,0.993,0.619,0.226,0.699,0.251,0.921,1
-            loitering_time: 0
-            inertia: 3
-      FrontPorch:
-        enabled: true
-        live:
-          streams:
-            main: rlc_520a_main_front_porch_browser
-            sub: rlc_520a_sub_front_porch
-        webui_url: http://10.40.1.148
-        ffmpeg:
-          inputs:
-            - path: rtsp://127.0.0.1:8554/rlc_520a_main_front_porch
-              input_args: preset-rtsp-restream
-              roles:
-                - record
-            - path: rtsp://127.0.0.1:8554/rlc_520a_sub_front_porch
-              input_args: preset-rtsp-restream
-              roles:
-                - detect
-        # motion:
-        #   mask: 
-        review:
-          alerts:
-            labels: []
-            required_zones:
-              - Porch_zone
-              - Driveway_zone
-              - Front_Yard_zone
-              - Front_Side_Yard_zone
-          detections:
-            required_zones:
-              - Porch_zone
-              - Driveway_zone
-              - Front_Yard_zone
-              - Front_Side_Yard_zone
-        objects:
-          track:
-            - person
-            - car
-            - cat
-            - dog
-          filters:
-            car:
-              mask:
-                - 0.76,0.277,0.19,0.175,0.192,0.142,0.263,0.12,0.266,0.008,0.783,0.002
-        record:
-          enabled: true
-        zones:
-          Porch_zone:
-            coordinates: 
-              0.935,0.476,0.975,0.277,0.8,0.222,0.782,0.365,0.044,0.994,0.808,0.994
-            loitering_time: 0
-            objects:
-              - person
-              - dog
-          Driveway_zone:
-            coordinates: 
-              0.674,0.436,0.75,0.377,0.762,0.255,0.66,0.225,0.226,0.16,0.113,0.203,0.481,0.276,0.49,0.397
-            loitering_time: 0
-            objects:
-              - car
-              - person
-            inertia: 3
-          Front_Yard_zone:
-            coordinates: 0.474,0.406,0.476,0.285,0.064,0.206,0.001,0.235,0.001,0.696
-            loitering_time: 0
-            objects: person
-          Front_Side_Yard_zone:
-            coordinates: 
-              0.234,0.156,0.358,0.122,0.66,0.159,0.661,0.121,0.772,0.14,0.763,0.254,0.675,0.23
-            loitering_time: 0
-            objects: person
-            inertia: 3
-        motion:
-          threshold: 30
-          contour_area: 10
-          improve_contrast: false
-          mask:
-            - 0,1,0.03,1,0.679,0.447,0.515,0.412,0.517,0.323,0.36,0.356,0.34,0.409,0,0.656
-            - 0.983,0.984,0.982,0.945,0.642,0.945,0.641,0.984
-            - 0.274,0,0.287,0.141,0.354,0.136,0.357,0
-            - 0.54,0.198,0.614,0.197,0.62,0.02,0.544,0.009
-      BackDoor:
-        enabled: true
-        live:
-          streams:
-            main: rlc_520a_main_back_door_browser
-            sub: rlc_520a_sub_back_door
-        webui_url: http://10.40.1.151
-        ffmpeg:
-          inputs:
-            - path: rtsp://127.0.0.1:8554/rlc_520a_main_back_door
-              input_args: preset-rtsp-restream
-              roles:
-                - record
-            - path: rtsp://127.0.0.1:8554/rlc_520a_sub_back_door
-              input_args: preset-rtsp-restream
-              roles:
-                - detect
-        #   mask: 
-        review:
-          alerts:
-            labels: []
-          detections:
-            required_zones: Back_porch_zone
-        # From the sub stream we have a resolution: 640x480, fps: 7, bitrate: 512
-        detect:
-          enabled: true
-          fps: 7
-          width: 640
-          height: 480
-          stationary:
-            interval: 50
-            threshold: 50
-        record:
-          enabled: true
-        objects:
-          track:
-            - person
-            - car
-            - cat
-            - dog
-          mask:
-            - 0.986,0.985,0.984,0.948,0.646,0.946,0.646,0.988
-            - 0.008,0.947,0.009,0.984,0.123,0.984,0.124,0.946
-        zones:
-          Back_porch_zone:
-            coordinates: 
-              0.904,0.986,0.638,0.846,0.852,0.122,1,0.154,0.994,0.494,0.995,0.606
-            loitering_time: 0
-            inertia: 3
-          Backyard_zone:
-            coordinates: 
-              0.363,0.998,0.901,1,0.629,0.836,0.807,0.263,0.071,0.29,0,0.344,0.002,0.995
-            loitering_time: 0
-        motion:
-          threshold: 62
-          contour_area: 23
-          improve_contrast: true
+
 
     telemetry:
       network_interfaces:
