@@ -10,7 +10,7 @@ spec:
     port: 8642
     targetPort: 8642
     protocol: TCP
-  - name: dashboard
+  - name: webapp
     port: 9119
-    targetPort: 9119
+    targetPort: webapp
     protocol: TCP

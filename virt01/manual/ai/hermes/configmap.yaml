@@ -24,11 +24,9 @@ data:
   # s6-overlay drops to this uid/gid after running its init as root
   HERMES_UID: "1000"
   HERMES_GID: "1000"
-  # Web dashboard on port 9119 (https://hermes.k3s.nf.lab). A 0.0.0.0 bind requires
-  # an auth provider: HERMES_DASHBOARD_BASIC_AUTH_USERNAME/_PASSWORD come from
-  # the hermes-secrets Secret (secret/ai/hermes in OpenBao)
-  HERMES_DASHBOARD: "true"
-  HERMES_DASHBOARD_HOST: "0.0.0.0"
-  HERMES_DASHBOARD_PORT: "9119"
+  # The gateway serves the Webapp on 9119; the standalone dashboard is deprecated.
+  # The init container configures the Webapp in the PVC-backed config.yaml.
+  HERMES_DASHBOARD: "false"
+  HERMES_GATEWAY_BOOTSTRAP_STATE: "running"
   # Home Assistant tools may never list, read or control locks
   HASS_ENTITY_DENYLIST: "lock.*"
