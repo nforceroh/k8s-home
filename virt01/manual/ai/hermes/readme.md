@@ -11,7 +11,13 @@ Deployed manually in `ai`; not managed by Argo CD.
 
 ## Deploy
 
+The data PVC is intentionally excluded from Kustomize so `kubectl delete -k`
+cannot delete it. On a fresh cluster, create it separately before deploying
+Hermes; on an existing cluster, leave it in place:
+
 ```bash
+kubectl get pvc hermes-data-pvc -n ai               # check for existing data
+kubectl apply -f virt01/manual/ai/hermes/pvc.yaml -n ai  # only if missing
 kubectl kustomize virt01/manual/ai/hermes      # check it builds
 kubectl apply -k virt01/manual/ai/hermes
 kubectl get externalsecret hermes-secrets -n ai      # SecretSynced
@@ -59,11 +65,95 @@ kubectl exec -n ai deploy/hermes -- hermes webapp --status
 - Calls OpenRouter, Ollama (`ollama.ai.svc.cluster.local:11434`), Home
   Assistant (`ha-ui.home-assistant`) and Postfix (`postfix-svc.mail`).
 
+## Kubernetes plugin
+
+The [Kubernetes plugin](https://github.com/TakeshiTGAL/hermes-plugin-kubernetes#readme)
+is installed in Hermes and remains scoped to `ai`. Hermes also has a separate
+native MCP server, `kubernetes-cluster`, for cluster-wide reads. The plugin is
+hard-coded to one namespace and cannot be widened through `cluster.json`.
+The native server exposes only `pods_list`, `pods_list_in_namespace`,
+`events_list` and `pods_log`; it is read-only and denies Secrets, ConfigMaps
+and ServiceAccounts. The `hermes-kubernetes-reader` ServiceAccount is separate
+from the default account. `kubernetes-rbac.yaml` grants the existing plugin
+read access in `ai` and grants cluster-wide `get`/`list` on pods and events and
+`get` on `pods/log` to the native server. It grants no writes or access to
+Secrets.
+
+The kubeconfig itself comes from OpenBao. `hermes-kubernetes` ExternalSecret
+reads `secret/ai/hermes/kubernetes`, property `kubeconfig`, and mounts it
+read-only at `/opt/hermes-kubernetes/kubeconfig`. The non-secret
+`hermes-kubernetes-plugin` ConfigMap holds `cluster.json`, the native MCP
+registration (`mcp.json`), launcher and server TOML. The init container copies
+these files to the installed plugin's data directory on the PVC, creates `work`
+if needed, and adds the native MCP entry without replacing other servers.
+The launcher verifies the plugin's pinned `0.0.68` binary when present; if
+missing, it uses `npx` with the same pinned version. The kubeconfig points to
+Kubernetes' projected service-account token and CA files. No bearer token or
+private key belongs in OpenBao or Git; Kubernetes supplies and rotates the
+token automatically.
+
+Before applying the Deployment, a person must populate OpenBao once. In a
+terminal with `bao` logged in (`bao login -no-print -method=userpass username=admin`),
+run:
+
+```bash
+bao kv put secret/ai/hermes/kubernetes kubeconfig=- <<'EOF'
+apiVersion: v1
+kind: Config
+clusters:
+  - name: homelab
+    cluster:
+      server: https://10.96.0.1
+      certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+contexts:
+  - name: hermes-ai
+    context:
+      cluster: homelab
+      user: hermes-kubernetes-reader
+      namespace: ai
+current-context: hermes-ai
+users:
+  - name: hermes-kubernetes-reader
+    user:
+      tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+EOF
+```
+
+Then deploy and check (the pod will not start if the required Secret is missing).
+To update only RBAC and the ConfigMap without restarting Hermes, apply those two
+files separately; the existing pod must already have the Secret mounted:
+
+```bash
+kubectl apply -f virt01/manual/ai/hermes/kubernetes-rbac.yaml -n ai
+kubectl apply -f virt01/manual/ai/hermes/kubernetes-plugin-config.yaml -n ai
+kubectl apply -k virt01/manual/ai/hermes
+kubectl get externalsecret hermes-kubernetes -n ai   # SecretSynced
+kubectl rollout status deploy/hermes -n ai
+kubectl auth can-i list pods -A --as=system:serviceaccount:ai:hermes-kubernetes-reader
+kubectl auth can-i get pods/log -n media --as=system:serviceaccount:ai:hermes-kubernetes-reader
+kubectl auth can-i list events -A --as=system:serviceaccount:ai:hermes-kubernetes-reader
+kubectl auth can-i list secrets -A --as=system:serviceaccount:ai:hermes-kubernetes-reader  # no
+kubectl exec -n ai deploy/hermes -- hermes mcp test kubernetes-cluster
+```
+
+For cluster-wide requests in Hermes, name `kubernetes-cluster`: `List pods in
+all namespaces`, `Show warning events across all namespaces`, or `Read the
+logs of <pod> in <namespace>`. To inspect one pod's status and restarts, ask
+for `pods_list_in_namespace` with `fieldSelector: metadata.name=<pod>`; the
+table shows status and restarts without returning the full Pod manifest, which
+may include sensitive environment values. The native server does not expose
+`pods_get` for that reason. The original plugin still handles `ai`-only
+requests. A new Hermes session picks up MCP configuration changes; an already
+open session can use `/reload mcp` without restarting Hermes. Do not use
+`kubectl delete -k` to remove this setup: it would also delete the RBAC and
+other app resources, though it excludes the data PVC.
+
 ## Storage and access
 
 - The agent's memory and skills persist in `hermes-data-pvc` (5Gi,
   `openebs-zfspv-lz4`) mounted at `/opt/data`, the built-in memory provider's
-  location. No Velero schedule.
+  location. Installed plugins and skills also live on this volume. No Velero
+  schedule; do not delete the PVC when removing or redeploying Hermes.
 - The gateway Webapp is at [https://hermes.k3s.nf.lab](https://hermes.k3s.nf.lab)
   (`nf-lab` certificate issuer, DNS pointing to `traefik.k3s.nf.lab`), served
   on the existing port 9119 behind basic auth (the `HERMES_DASHBOARD_BASIC_AUTH_*`
@@ -72,7 +162,10 @@ kubectl exec -n ai deploy/hermes -- hermes webapp --status
   process as the agent.
 - The init container enables `webapp` and sets its public URL and Traefik
   proxy range in `/opt/data/config.yaml` without replacing the rest of the
-  file. It seeds from the image's example only if the file does not exist.
+  file. It runs `configure-hermes.py`, generated into the `hermes-init`
+  ConfigMap by Kustomize. The ConfigMap name is content-hashed, so changing
+  the script triggers a Deployment rollout. It seeds from the image's example
+  only if the file does not exist.
   `10.244.231.128/25` covers the two Calico blocks currently assigned to
   `virt01` (Traefik is in `10.244.231.192/26`); if Traefik moves to a different
   block, update this range to include its new block so HTTPS is trusted and

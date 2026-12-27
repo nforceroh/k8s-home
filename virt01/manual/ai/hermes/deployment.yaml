@@ -15,6 +15,7 @@ spec:
         app: hermes
     spec:
       restartPolicy: Always
+      serviceAccountName: hermes-kubernetes-reader
       # The image starts as root and drops privileges itself via s6-overlay
       # (see HERMES_UID/HERMES_GID in configmap.yaml); forcing runAsUser 1000
       # breaks its init sequence.
@@ -26,56 +27,11 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-      - name: configure-webapp
+      - name: configure-hermes
         image: nousresearch/hermes-agent:latest
         command:
         - /opt/hermes/.venv/bin/python
-        - -c
-        - |
-          import json
-          import os
-          import shutil
-          import subprocess
-          from pathlib import Path
-
-          home = Path("/opt/data")
-          config = home / "config.yaml"
-          if not config.exists():
-              shutil.copyfile("/opt/hermes/cli-config.yaml.example", config)
-              os.chmod(config, 0o640)
-
-          def get(key):
-              result = subprocess.run(
-                  ["/opt/hermes/bin/hermes", "config", "get", key, "--json"],
-                  check=True, capture_output=True, text=True,
-              )
-              return json.loads(result.stdout)
-
-          def set_if_changed(key, value):
-              if get(key) == value:
-                  return
-              raw = value if isinstance(value, str) else json.dumps(value)
-              subprocess.run(
-                  ["/opt/hermes/bin/hermes", "config", "set", key, raw],
-                  check=True,
-              )
-
-          set_if_changed("webapp.enabled", True)
-          set_if_changed("webapp.host", "0.0.0.0")
-          set_if_changed("webapp.port", 9119)
-          set_if_changed("webapp.public_url", "https://hermes.k3s.nf.lab")
-
-          trusted = get("dashboard.trusted_proxies")
-          if trusted is None:
-              trusted = []
-          elif isinstance(trusted, str):
-              trusted = [trusted]
-          if not isinstance(trusted, list):
-              raise ValueError("dashboard.trusted_proxies must be a list")
-          proxy = "10.244.231.128/25"
-          if proxy not in trusted:
-              trusted.append(proxy)
-          set_if_changed("dashboard.trusted_proxies", trusted)
+        - /etc/hermes-init/configure-hermes.py
         env:
         - name: HOME
           value: /opt/data
@@ -94,6 +50,12 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /opt/data
+        - name: kubernetes-plugin-config
+          mountPath: /etc/hermes-kubernetes
+          readOnly: true
+        - name: init-script
+          mountPath: /etc/hermes-init
+          readOnly: true
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:latest
@@ -161,6 +123,9 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /opt/data
+        - name: kubernetes-kubeconfig
+          mountPath: /opt/hermes-kubernetes
+          readOnly: true
         resources:
           requests:
             memory: "1Gi"
@@ -172,3 +137,16 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: hermes-data-pvc
+      - name: kubernetes-plugin-config
+        configMap:
+          name: hermes-kubernetes-plugin
+      - name: init-script
+        configMap:
+          name: hermes-init
+      - name: kubernetes-kubeconfig
+        secret:
+          secretName: hermes-kubernetes
+          items:
+          - key: kubeconfig
+            path: kubeconfig
+          defaultMode: 0440

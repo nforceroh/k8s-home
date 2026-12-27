@@ -7,6 +7,15 @@ resources:
   - deployment.yaml
   - service.yaml
   - configmap.yaml
-  - pvc.yaml
+  # Keep the PVC out of kubectl delete -k; manage it separately (see readme.md).
+  # - pvc.yaml
   - ingress.yaml
   - hermes-secrets-externalsecret.yaml
+  - kubernetes-plugin-config.yaml
+  - kubernetes-plugin-externalsecret.yaml
+  - kubernetes-rbac.yaml
+
+configMapGenerator:
+  - name: hermes-init
+    files:
+      - configure-hermes.py

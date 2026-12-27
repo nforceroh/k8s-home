@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-kubernetes-plugin
+data:
+  cluster.json: |
+    {
+      "kubeconfig": "/opt/hermes-kubernetes/kubeconfig",
+      "namespace": "ai",
+      "allow_production": false
+    }
+  mcp.json: |
+    {
+      "command": "/bin/sh",
+      "args": ["/opt/data/plugin-data/agent-plugin-kubernetes-94abcb2d/cluster-mcp/launch.sh"],
+      "enabled": true,
+      "connect_timeout": 120,
+      "tools": {
+        "include": ["pods_list", "pods_list_in_namespace", "events_list", "pods_log"],
+        "resources": false,
+        "prompts": false
+      }
+    }
+  launch.sh: |
+    set -eu
+    case "$(uname -m)" in
+      x86_64|amd64)
+        arch=amd64
+        checksum=1e0c561ad28f13c37434e60a3d00355f8f4b629cc51288cbbfb5d986aaa7f01a
+        ;;
+      aarch64|arm64)
+        arch=arm64
+        checksum=586b726c0a95bc1aa6cb94a7ba3f7d56bd07ddad061f40ca8022a49536d3ec00
+        ;;
+      *)
+        echo "Unsupported Kubernetes MCP architecture: $(uname -m)" >&2
+        exit 1
+        ;;
+    esac
+    binary="/opt/data/plugin-data/agent-plugin-kubernetes-94abcb2d/.kubernetes-mcp-server/bin/0.0.68/kubernetes-mcp-server-linux-$arch"
+    if [ -f "$binary" ]; then
+      actual=$(sha256sum "$binary")
+      actual=${actual%% *}
+      if [ "$actual" != "$checksum" ]; then
+        echo "Kubernetes MCP binary checksum mismatch: $binary" >&2
+        exit 1
+      fi
+      exec "$binary" --config /opt/data/plugin-data/agent-plugin-kubernetes-94abcb2d/cluster-mcp/server.toml
+    fi
+    exec /usr/local/bin/npx --yes kubernetes-mcp-server@0.0.68 --config /opt/data/plugin-data/agent-plugin-kubernetes-94abcb2d/cluster-mcp/server.toml
+  server.toml: |
+    read_only = true
+    toolsets = ["core"]
+    enabled_tools = ["pods_list", "pods_list_in_namespace", "events_list", "pods_log"]
+    list_output = "table"
+    kubeconfig = "/opt/hermes-kubernetes/kubeconfig"
+    cluster_provider_strategy = "kubeconfig"
+    log_level = 0
+    log_file = "stderr"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "Secret"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "ConfigMap"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "ServiceAccount"
+
+    [telemetry]
+    enabled = false
+    logs_exporter = "none"
+    metrics_exporter = "none"
