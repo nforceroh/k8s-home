@@ -1,0 +1,86 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: afterwatcharr
+  labels:
+    app: afterwatcharr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: afterwatcharr
+  template:
+    metadata:
+      annotations:
+        backup.velero.io/backup-volumes: afterwatcharr-data
+      labels:
+        app: afterwatcharr
+    spec:
+      serviceAccountName: afterwatcharr-sa
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: "Always"
+      containers:
+        - name: afterwatcharr
+          image: ghcr.io/nforceroh/afterwatcharr:latest
+          imagePullPolicy: Always
+          env:
+            - name: DJANGO_DEBUG
+              value: "false"
+            - name: DJANGO_ALLOWED_HOSTS
+              value: "afterwatcharr.k3s.nf.lab,afterwatcharr-svc.media.svc.cluster.local,localhost,127.0.0.1"
+            - name: DJANGO_CSRF_TRUSTED_ORIGINS
+              value: "https://afterwatcharr.k3s.nf.lab"
+            - name: SESSION_COOKIE_SECURE
+              value: "true"
+            - name: CSRF_COOKIE_SECURE
+              value: "true"
+            - name: DB_ENGINE
+              value: sqlite
+            - name: SQLITE_PATH
+              value: /data/db.sqlite3
+            - name: TZ
+              value: "America/New_York"
+          envFrom:
+            - secretRef:
+                name: afterwatcharr-config
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: afterwatcharr-svc.media.svc.cluster.local
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: afterwatcharr-svc.media.svc.cluster.local
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: afterwatcharr-data
+              mountPath: /data
+      volumes:
+        - name: afterwatcharr-data
+          persistentVolumeClaim:
+            claimName: afterwatcharr-data
