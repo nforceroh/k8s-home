@@ -1,9 +1,9 @@
 apiVersion: v2
 name: mc-router
-version: 1.0.4
+version: 1.0.5
 dependencies:
 - name: mc-router
   repository: https://itzg.github.io/minecraft-server-charts
-  version: 1.5.1
+  version: 1.6.0
 sources:
 - https://github.com/itzg/minecraft-server-charts

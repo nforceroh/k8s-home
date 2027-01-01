@@ -5,7 +5,7 @@ sources:
     spec:
       url: "https://helm.traefik.io/traefik"
       name: "traefik"
-      version: "42.*.*"
+      version: "43.*.*"
 conditions: {}
 targets:
   chart:

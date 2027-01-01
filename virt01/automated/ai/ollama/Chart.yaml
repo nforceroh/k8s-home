@@ -1,7 +1,7 @@
 apiVersion: v2
 name: ollama
-version: 1.0.24
+version: 1.0.25
 dependencies:
 - name: ollama
   repository: https://otwld.github.io/ollama-helm/
-  version: 1.96.0
+  version: 1.99.0

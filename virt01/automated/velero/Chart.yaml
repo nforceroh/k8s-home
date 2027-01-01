@@ -1,7 +1,7 @@
 apiVersion: v2
 name: velero
-version: 1.0.22
+version: 1.0.23
 dependencies:
 - name: velero
   repository: https://vmware-tanzu.github.io/helm-charts
-  version: 12.2.5
+  version: 12.2.6
