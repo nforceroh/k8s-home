@@ -1,6 +1,6 @@
 apiVersion: v2
 name: valkey
-version: 0.1.1
+version: 0.1.2
 description: Valkey Helm chart for Kubernetes
 type: application
 home: https://valkey.io/valkey-helm/
@@ -8,4 +8,4 @@ icon: https://dyltqmyl993wv.cloudfront.net/assets/stacks/valkey/img/valkey-stack
 dependencies:
   - name: valkey
     repository: https://valkey.io/valkey-helm/
-    version: 1.0.0
+    version: 1.1.1

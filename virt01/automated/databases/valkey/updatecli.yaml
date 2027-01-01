@@ -5,7 +5,7 @@ sources:
     spec:
       url: "https://valkey.io/valkey-helm/"
       name: "valkey"
-      version: "0.*.*"
+      version: "1.*.*"
 conditions: {}
 targets:
   chart:
